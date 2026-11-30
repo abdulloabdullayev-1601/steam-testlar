@@ -531,10 +531,23 @@ function showBall(){$('uBall').innerHTML=me&&!isT(me)?'· Bugun: <b>'+(ball.kun[
 const KEEP={kun:8,hafta:9,oy:13};
 const scode=s=>sk(s).replace(/\D/g,'');
 const fld=(p,k,sc)=>'r_'+p+'_'+k.replace(/\D/g,'')+(sc?'_'+sc:'');
-function rankFields(){
-  const o={},sc=scode(sinf);
-  for(const p in KEEP)Object.keys(ball[p]).sort().reverse().slice(0,KEEP[p]).forEach(k=>{const v=ball[p][k];if(v>0){o[fld(p,k)]=v;if(sc)o[fld(p,k,sc)]=v}});
+function rankFields(b=ball,s=sinf){
+  const o={},sc=scode(s);
+  for(const p in KEEP)Object.keys(b[p]||{}).sort().reverse().slice(0,KEEP[p]).forEach(k=>{const v=b[p][k];if(v>0){o[fld(p,k)]=v;if(sc)o[fld(p,k,sc)]=v}});
   return o;
+}
+async function migrateRank(){
+  try{if(localStorage.getItem('rkMig')==='1')return}catch(e){}
+  try{
+    const qs=await db.collection('reyting').get(),jobs=[];
+    qs.forEach(d=>{const x=d.data(),o=rankFields(normBall(x),x.sinf||'');
+      if(Object.keys(o).some(f=>x[f]!==o[f]))jobs.push(db.collection('reyting').doc(d.id).update(o))});
+    await Promise.all(jobs);
+    try{localStorage.setItem('rkMig','1')}catch(e){}
+    for(const f in RC)delete RC[f];
+    try{Object.keys(localStorage).filter(k=>k.startsWith('rk_')).forEach(k=>localStorage.removeItem(k))}catch(e){}
+    console.log('Reyting kochirildi:',jobs.length);
+  }catch(e){console.error('Reyting kochirilmadi',e)}
 }
 function prevKeys(p,n){
   const out=[];let k=curKey(p);
@@ -693,7 +706,7 @@ $('qList').addEventListener('click',async e=>{
 async function startTeacher(){
   $('uName').textContent=tName(me)||"O'qituvchi";$('uEm').textContent=tName(me)?mail(me).slice(0,-TDOM.length):mail(me);$('qed').hidden=!isAdmin(me);$('uBall').innerHTML='';document.body.className='t';
   $('tRank').appendChild($('rank'));
-  await bankP;if(isAdmin(me)){await loadOvr();qeInit()}loadT();loadRank();
+  await bankP;if(isAdmin(me)){await loadOvr();qeInit();await migrateRank()}loadT();loadRank();
 }
 function cloudSave(){if(!me||isT(me)||tmr)return;tmr=setTimeout(push,300000)}
 addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&tmr)push()});
