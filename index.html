@@ -227,7 +227,7 @@ body.wait #authForm,body:not(.wait) #aWait,body.wait #vBox,body:not(.verify) #vB
   <section class="acard wide rank" id="rank">
     <h2>Reyting</h2>
     <p class="note">Har bir to'g'ri javob uchun 10 ball. Bitta savol uchun kuniga faqat bir marta ball beriladi.</p>
-    <div class="rtop"><div class="seg rtabs" id="rTabs" role="group" aria-label="Davr"><button type="button" data-r="kun" aria-pressed="true">Bugun</button><button type="button" data-r="hafta" aria-pressed="false">Shu hafta</button><button type="button" data-r="oy" aria-pressed="false">Shu oy</button></div><select id="rSinf" aria-label="Sinf"></select></div>
+    <div class="rtop"><div class="seg rtabs" id="rTabs" role="group" aria-label="Davr"><button type="button" data-r="kun" aria-pressed="true">Bugun</button><button type="button" data-r="hafta" aria-pressed="false">Shu hafta</button><button type="button" data-r="oy" aria-pressed="false">Shu oy</button></div><button class="btn g" id="rRe" type="button">Yangilash</button><select id="rSinf" aria-label="Sinf"></select></div>
     <div id="rBody"></div>
   </section>
 
@@ -495,7 +495,7 @@ function push(){
   const ts=firebase.firestore.FieldValue.serverTimestamp();
   return Promise.all([
     db.collection('users').doc(me.uid).set({email:me.email,ism,sinf,prog:JSON.stringify(prog),custom:JSON.stringify(custom),bugun:JSON.stringify(bugun),fanlar:summary(),yangilangan:ts}),
-    db.collection('reyting').doc(me.uid).set({ism:ism||"O'quvchi",sinf,kun:ball.kun,hafta:ball.hafta,oy:ball.oy,yangilangan:ts})
+    db.collection('reyting').doc(me.uid).set(Object.assign({ism:ism||"O'quvchi",sinf,kun:ball.kun,hafta:ball.hafta,oy:ball.oy,yangilangan:ts},rankFields()))
   ]).catch(e=>console.error('Saqlanmadi',e));
 }
 
@@ -514,7 +514,7 @@ const LBL={
   oy:k=>{const p=k.split('-'),n=OY[+p[1]-1];return n[0].toUpperCase()+n.slice(1)+' '+p[0]}
 };
 const curKey=p=>p==='kun'?dayKey():p==='hafta'?weekKey():monthKey();
-let ball={kun:{},hafta:{},oy:{}},bugun={d:'',ids:[]},RK=[],rper='kun';
+let ball={kun:{},hafta:{},oy:{}},bugun={d:'',ids:[]},RK={},rper='kun';
 const normBall=r=>({kun:(r&&r.kun)||{},hafta:(r&&r.hafta)||{},oy:(r&&r.oy)||{}});
 function award(id){
   if(!me||isT(me))return 0;
@@ -528,33 +528,72 @@ function award(id){
 }
 function prune(){const cut=(o,n)=>Object.keys(o).sort().reverse().slice(n).forEach(k=>delete o[k]);cut(ball.kun,40);cut(ball.hafta,60)}
 function showBall(){$('uBall').innerHTML=me&&!isT(me)?'· Bugun: <b>'+(ball.kun[dayKey()]||0)+'</b> ball':''}
-function mineToRK(){
-  if(!me||isT(me))return;
-  let r=RK.find(x=>x.uid===me.uid);if(!r){r={uid:me.uid};RK.push(r)}
-  r.ism=ism||"O'quvchi";r.sinf=sinf;r.kun=ball.kun;r.hafta=ball.hafta;r.oy=ball.oy;
+const KEEP={kun:8,hafta:9,oy:13};
+const scode=s=>sk(s).replace(/\D/g,'');
+const fld=(p,k,sc)=>'r_'+p+'_'+k.replace(/\D/g,'')+(sc?'_'+sc:'');
+function rankFields(){
+  const o={},sc=scode(sinf);
+  for(const p in KEEP)Object.keys(ball[p]).sort().reverse().slice(0,KEEP[p]).forEach(k=>{const v=ball[p][k];if(v>0){o[fld(p,k)]=v;if(sc)o[fld(p,k,sc)]=v}});
+  return o;
 }
-async function loadRank(){
-  try{const qs=await db.collection('reyting').get();RK=[];qs.forEach(d=>{const x=d.data();RK.push(Object.assign({uid:d.id,ism:x.ism||"O'quvchi",sinf:x.sinf||''},normBall(x)))});mineToRK()}
-  catch(e){console.error('Reyting yuklanmadi',e)}
+function prevKeys(p,n){
+  const out=[];let k=curKey(p);
+  for(let i=0;i<n;i++){
+    if(p==='oy'){const a=k.split('-');let y=+a[0],m=+a[1]-1;if(!m){m=12;y--}k=y+'-'+pad(m)}
+    else k=ymd(new Date(kd(k).getTime()-(p==='kun'?1:7)*864e5));
+    out.push(k);
+  }
+  return out;
+}
+const RC={};
+function rcGet(f,old){
+  if(RC[f])return RC[f];
+  if(old){try{const v=JSON.parse(localStorage.getItem('rk_'+f));if(Array.isArray(v))return RC[f]=v}catch(e){}}
+  return null;
+}
+async function topQ(f,n,old,force){
+  const c=!force&&rcGet(f,old);if(c)return c;
+  const qs=await db.collection('reyting').orderBy(f,'desc').limit(n).get(),out=[];
+  qs.forEach(d=>{const x=d.data();out.push({uid:d.id,ism:x.ism||"O'quvchi",sinf:x.sinf||'',b:x[f]||0})});
+  RC[f]=out;if(old){try{localStorage.setItem('rk_'+f,JSON.stringify(out))}catch(e){}}
+  return out;
+}
+function withMe(list,p,k){
+  if(!me||isT(me))return list;
+  const sc=$('rSinf').value,b=ball[p][k]||0,l=list.filter(x=>x.uid!==me.uid);
+  if(b>0&&(!sc||sc===sinf))l.push({uid:me.uid,ism:ism||"O'quvchi",sinf,b});
+  return l.sort((a,c)=>c.b-a.b||a.ism.localeCompare(c.ism)).slice(0,3);
+}
+function mineToRK(){if(RK.cur)drawRank()}
+let rkTok=0;
+async function loadRank(force){
+  const my=++rkTok,p=rper,k=curKey(p),sc=scode($('rSinf').value);
+  if(force)$('rBody').innerHTML='<p class="empty" style="padding:20px">Yuklanmoqda…</p>';
+  try{
+    const cur=await topQ(fld(p,k,sc),3,false,force);
+    const hk=prevKeys(p,3),hist=await Promise.all(hk.map(kk=>topQ(fld(p,kk,sc),3,true)));
+    if(my!==rkTok)return;
+    RK={p,k,cur,hist:hk.map((kk,i)=>[kk,hist[i]]).filter(x=>x[1].length)};
+  }catch(e){console.error('Reyting yuklanmadi',e);if(my!==rkTok)return;RK={p,k,cur:[],hist:[],err:1}}
   drawRank();
 }
-const top=(p,k,n)=>RK.filter(r=>!$('rSinf').value||r.sinf===$('rSinf').value).map(r=>({uid:r.uid,ism:r.ism,sinf:r.sinf,b:(r[p]||{})[k]||0})).filter(x=>x.b>0).sort((a,b)=>b.b-a.b||a.ism.localeCompare(b.ism)).slice(0,n||1e9);
 function drawRank(){
   $('rTabs').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.r===rper));
-  const k=curKey(rper),all=top(rper,k),mine=me&&!isT(me)?me.uid:null;
+  if(!RK.cur||RK.p!==rper||RK.k!==curKey(rper))return;
+  const k=RK.k,all=withMe(RK.cur,rper,k),mine=me&&!isT(me)?me.uid:null;
   const NM={kun:'Bugun',hafta:'Shu hafta',oy:'Shu oy'},HN={kun:"O'tgan kunlar",hafta:'Yakunlangan haftalar',oy:'Yakunlangan oylar'};
   const li=(x,i)=>`<li class="${x.uid===mine?'me':''}"><span class="m m${i+1}">${i+1}</span><span class="nm">${esc(x.ism)}${x.sinf?` <small>${esc(sk(x.sinf))}</small>`:''}</span><span class="pt"><b>${x.b}</b> ball</span></li>`;
   let h=`<p class="note" style="margin:10px 0 0">${NM[rper]}: ${esc(LBL[rper](k))}</p>`;
-  h+=all.length?`<ol class="pod">${all.slice(0,3).map(li).join('')}</ol>`:`<p class="empty" style="padding:20px">Hali hech kim ball to'plamagan.</p>`;
-  if(mine){const i=all.findIndex(x=>x.uid===mine);h+=`<p class="me-line">${i<0?"Siz bu davrda hali ball to'plamagansiz.":`Sizning o'rningiz: <b>${i+1}-o'rin</b> · <b>${all[i].b}</b> ball`}</p>`}
-  const keys=[...new Set([].concat(...RK.map(r=>Object.keys(r[rper]||{}))))].filter(x=>x<k).sort().reverse().slice(0,rper==='kun'?7:rper==='hafta'?8:12);
-  const hk=keys.filter(kk=>top(rper,kk,1).length);
-  if(hk.length)h+=`<div class="hist"><h3>${HN[rper]}: top 3</h3>${hk.map(kk=>`<div class="hrow"><span>${esc(LBL[rper](kk))}</span><div>${top(rper,kk,3).map((x,i)=>`${i+1}. <b>${esc(x.ism)}</b>${x.sinf?' '+esc(sk(x.sinf)):''} (${x.b})`).join(' · ')}</div></div>`).join('')}</div>`;
+  if(RK.err)h+=`<p class="err">Reytingni yuklab bo'lmadi. «Yangilash» tugmasini bosing.</p>`;
+  h+=all.length?`<ol class="pod">${all.map(li).join('')}</ol>`:`<p class="empty" style="padding:20px">Hali hech kim ball to'plamagan.</p>`;
+  if(mine){const i=all.findIndex(x=>x.uid===mine),b=ball[rper][k]||0;
+    h+=`<p class="me-line">${i>=0?`Sizning o'rningiz: <b>${i+1}-o'rin</b> · <b>${b}</b> ball`:b?`Bu davrda <b>${b}</b> ball to'pladingiz. Top 3 ga kirish uchun davom eting!`:"Siz bu davrda hali ball to'plamagansiz."}</p>`}
+  if(RK.hist.length)h+=`<div class="hist"><h3>${HN[rper]}: top 3</h3>${RK.hist.map(([kk,l])=>`<div class="hrow"><span>${esc(LBL[rper](kk))}</span><div>${l.map((x,i)=>`${i+1}. <b>${esc(x.ism)}</b>${x.sinf?' '+esc(sk(x.sinf)):''} (${x.b})`).join(' · ')}</div></div>`).join('')}</div>`;
   $('rBody').innerHTML=h;
 }
-$('rTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&b.dataset.r){rper=b.dataset.r;drawRank()}});
-$('rSinf').innerHTML=sinfOpts('Barcha sinflar');$('rSinf').addEventListener('change',drawRank);
-setInterval(()=>{if(me&&document.visibilityState==='visible')loadRank()},60000);
+$('rTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&b.dataset.r){rper=b.dataset.r;drawRank();loadRank()}});
+$('rSinf').innerHTML=sinfOpts('Barcha sinflar');$('rSinf').addEventListener('change',()=>loadRank());
+$('rRe').addEventListener('click',()=>loadRank(true));
 
 /* ---------- ustoz o'zgartirgan savollar ---------- */
 let OVR={};
@@ -656,8 +695,9 @@ async function startTeacher(){
   $('tRank').appendChild($('rank'));
   await bankP;if(isAdmin(me)){await loadOvr();qeInit()}loadT();loadRank();
 }
-function cloudSave(){if(!me||isT(me))return;clearTimeout(tmr);tmr=setTimeout(push,1500)}
+function cloudSave(){if(!me||isT(me)||tmr)return;tmr=setTimeout(push,300000)}
 addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&tmr)push()});
+addEventListener('pagehide',()=>{if(tmr)push()});
 
 const ERR={'auth/email-already-in-use':"Bu email bilan allaqachon ro'yxatdan o'tilgan. «Kirish» bo'limidan kiring.",'auth/invalid-email':"Email noto'g'ri yozilgan.",'auth/weak-password':"Parol kamida 6 belgidan iborat bo'lsin.",'auth/invalid-credential':"Email yoki parol noto'g'ri.",'auth/invalid-login-credentials':"Email yoki parol noto'g'ri.",'auth/wrong-password':"Email yoki parol noto'g'ri.",'auth/user-not-found':"Bu email bilan hisob topilmadi. Avval ro'yxatdan o'ting.",'auth/too-many-requests':"Juda ko'p urinish bo'ldi. Birozdan keyin qayta urinib ko'ring.",'auth/network-request-failed':"Internet aloqasini tekshiring.",'permission-denied':"Ruxsat yo'q (Firestore qoidalari)."};
 const errMsg=e=>ERR[e&&e.code]||('Xatolik: '+((e&&e.message)||e));
@@ -746,13 +786,15 @@ function pickSinf(){
   });
 }
 $('aSinf').innerHTML=sinfOpts('Sinfni tanlang');
-$('tSinf').innerHTML=sinfOpts('Barcha sinflar');
+$('tSinf').innerHTML=sinfOpts('Sinfni tanlang')+'<option value="*">Barcha sinflar (ko\'p o\'qish sarflaydi)</option>';
 
 $('tFan').innerHTML='<option value="">Barcha fanlar</option>'+SUBJ.map(([k,v])=>`<option value="${esc(v)}">${esc(v)}</option>`).join('');
 async function loadT(){
-  $('tMsg').textContent='';$('tBody').innerHTML='<tr><td colspan="6" class="empty">Yuklanmoqda…</td></tr>';
+  const sv=$('tSinf').value;$('tMsg').textContent='';TR=[];
+  if(!sv){$('tBody').innerHTML='<tr><td colspan="6" class="empty">Natijalarni ko\'rish uchun sinfni tanlang.</td></tr>';$('tSum').innerHTML='';return}
+  $('tBody').innerHTML='<tr><td colspan="6" class="empty">Yuklanmoqda…</td></tr>';
   try{
-    const qs=await db.collection('users').get();TR=[];
+    const qs=await (sv==='*'?db.collection('users'):db.collection('users').where('sinf','==',sv)).get();
     qs.forEach(doc=>{
       const u=doc.data(),f=u.fanlar||{},t=u.yangilangan&&u.yangilangan.toDate?u.yangilangan.toDate():null,base={ism:u.ism||'',email:u.email||'',sinf:u.sinf||'',t};
       const ks=Object.keys(f);if(!ks.length)TR.push(Object.assign({none:1},base));
@@ -762,7 +804,8 @@ async function loadT(){
   drawT();
 }
 function drawT(){
-  const f=$('tFan').value,q=$('tQ').value.trim().toLowerCase(),sf=$('tSinf').value;
+  if(!$('tSinf').value)return;
+  const f=$('tFan').value,q=$('tQ').value.trim().toLowerCase(),sf=$('tSinf').value==='*'?'':$('tSinf').value;
   const rows=TR.filter(r=>(!f||r.fan===f)&&(!sf||r.sinf===sf)&&(!q||(r.ism+' '+r.email).toLowerCase().includes(q)))
     .sort((a,b)=>String(a.sinf).localeCompare(String(b.sinf),undefined,{numeric:true})||(a.ism||a.email).localeCompare(b.ism||b.email)||String(a.kurs||'').localeCompare(String(b.kurs||'')));
   const n=new Set(TR.map(r=>r.email)).size,act=new Set(TR.filter(r=>!r.none).map(r=>r.email)).size;
@@ -772,7 +815,7 @@ function drawT(){
   $('tBody').innerHTML=rows.length?rows.map(r=>`<tr><td><b>${esc(r.ism||'—')}</b>${r.sinf?`<small>${esc(sk(r.sinf))}</small>`:''}<br><small class="nt">${esc(r.email)}</small></td>${r.none?'<td colspan="4"><small>Hali test ishlamagan</small></td>':`<td>${esc(r.fan)}<br><small>${esc(r.daraja)} · <span class="nt">${esc(r.kurs)}</span></small></td><td class="n">${r.ishlangan} / ${r.jami}</td><td class="n">${pc(r.foiz)}<br><small>${r.togri} / ${r.urinish} javob</small></td><td class="n">${pc(r.ozlFoiz)}<br><small>${r.ozl} savol</small></td>`}<td>${dt(r.t)}</td></tr>`).join(''):'<tr><td colspan="6" class="empty">Hech narsa topilmadi.</td></tr>';
 }
 $('tFan').addEventListener('change',drawT);
-$('tSinf').addEventListener('change',drawT);
+$('tSinf').addEventListener('change',loadT);
 $('tQ').addEventListener('input',drawT);
 $('tRe').addEventListener('click',loadT);
 $('tCsv').addEventListener('click',()=>{
