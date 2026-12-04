@@ -203,6 +203,16 @@ body.wait #authForm,body:not(.wait) #aWait,body.wait #vBox,body:not(.verify) #vB
 .ms .tw td:first-child{min-width:220px}
 @media(max-width:600px){.kp{grid-template-columns:repeat(2,minmax(0,1fr))}.bx span:nth-child(even){visibility:hidden}.ex-set{grid-template-columns:minmax(0,1fr)}}
 #inst[hidden],#iosTip[hidden]{display:none}
+.gph{margin:-6px 0 20px;max-width:600px;padding:10px 12px 4px;border:1px solid var(--line);border-radius:16px;background:var(--paper)}
+.gph svg{display:block;width:100%;height:auto;font:12px Inter,system-ui,sans-serif}
+.gph img{display:block;max-width:100%;height:auto;margin:0 auto 6px;border-radius:10px}
+.gph .g1{stroke:var(--line);stroke-width:.6}.gph .g2{stroke:color-mix(in srgb,var(--mut) 40%,transparent);stroke-width:.9}
+.gph .ax{stroke:var(--ink);stroke-width:1.4}.gph text{fill:var(--mut);font-size:12px}.gph .lb{fill:var(--ink);font-weight:600;font-size:12.5px}
+.gph .s{fill:none;stroke:var(--acc);stroke-width:2.6;stroke-linejoin:round;stroke-linecap:round}.gph .s2{stroke:var(--ink)}.gph .dsh{stroke-dasharray:7 5}
+.gph .br{fill:color-mix(in srgb,var(--acc) 26%,transparent);stroke:var(--acc);stroke-width:1.4}.gph .pt{fill:var(--acc);stroke:var(--paper);stroke-width:2}.gph .cl{fill:var(--ink);font-weight:700;font-size:13px}
+.xrev .gph{margin:6px 0 10px;max-width:460px}
+.imgp{display:flex;gap:12px;align-items:center;margin-top:8px}.imgp img{max-width:220px;max-height:140px;border-radius:10px;border:1px solid var(--line)}
+.imgp[hidden]{display:none}
 /* ===== dizayn yangilanishi ===== */
 :root{--bg:#f3f6f5;--line:#dfe7e5;--sh:0 1px 2px rgba(15,40,38,.05),0 8px 28px rgba(15,40,38,.07);--hd:color-mix(in srgb,var(--acc) 38%,#0b2624)}
 :root[data-mode=dark]{--bg:#0b1314;--paper:#121c1e;--line:#243336;--sh:0 1px 2px rgba(0,0,0,.3);--hd:color-mix(in srgb,var(--acc) 24%,#081514)}
@@ -416,6 +426,9 @@ body.out .wrap{margin-top:-58px}
       <label for="qfT">Mavzu</label><select id="qfT"></select>
       <label for="qfK">Turi</label><select id="qfK"><option value="mcq">A–D test</option><option value="w">Yozma javob</option></select>
       <label for="qfQ">Savol</label><textarea id="qfQ"></textarea>
+      <label for="qfI">Rasm yoki grafik (ixtiyoriy)</label><input id="qfI" type="file" accept="image/png,image/jpeg,image/webp,image/gif">
+      <p class="note" style="margin:4px 0 0">Rasm avtomatik kichraytiriladi. O'zingiz chizgan yoki ruxsat etilgan rasmlardan foydalaning.</p>
+      <div id="qfIp" class="imgp" hidden><img id="qfIm" alt=""><button class="btn g s" type="button" id="qfIx">Rasmni olib tashlash</button></div>
       <div id="qfMcq">
         <div class="g2">
           <div><label for="qfA">A</label><input id="qfA"></div>
@@ -490,13 +503,211 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 let topic=0,qtype='all',mode='mix',cur=null,last=null,answered=false,sess={r:0,n:0},EX=null,exh=[],exCfg={n:20,min:30};
 const $=id=>document.getElementById(id);
 let EN_E=null,enLd=false;
-const exE=q=>document.documentElement.lang==='en'&&EN_E&&!/^c/.test(q.id)&&!OVR_has(q.id)&&EN_E[q.id]||q.e;
+const exE=q=>q.gen?(document.documentElement.lang==='en'?q.en:q.e):document.documentElement.lang==='en'&&EN_E&&!/^c/.test(q.id)&&!OVR_has(q.id)&&EN_E[q.id]||q.e;
 function OVR_has(id){try{return typeof OVR!=='undefined'&&!!OVR[id]}catch(e){return false}}
 function refX(){const x=document.querySelector('#fbx .xpl');if(x&&cur)x.textContent=exE(cur);if(mode==='ex'&&EX&&EX.done)exRes()}
 function loadEnE(){if(enLd||document.documentElement.lang!=='en')return;enLd=true;
   fetch('izoh-en.json').then(r=>r.ok?r.json():Promise.reject(r.status)).then(j=>{EN_E=j;refX()}).catch(e=>{enLd=false;console.error('izoh-en',e)})}
 new MutationObserver(loadEnE).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
 const TOP=()=>COURSES[course()].topics;
+/* ---------- grafikli savollar: grafik kod bilan chiziladi, har safar yangi sonlar ---------- */
+const ri=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const pk=a=>a[Math.floor(Math.random()*a.length)];
+const fm=v=>{v=+(+v).toFixed(2);return (v<0?'−':'')+String(Math.abs(v))};
+const fu=v=>String(+(+v).toFixed(2)).replace('.',',');
+const pn=v=>v<0?'('+fm(v)+')':fm(v);
+const gx=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function MC(cor,ds,fb){
+  const o=[cor];ds.forEach(d=>{if(o.length<4&&d!=null&&!o.includes(d))o.push(d)});
+  let i=1;while(o.length<4&&i<60){const d=fb(i++);if(!o.includes(d))o.push(d)}
+  for(let i=o.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[o[i],o[j]]=[o[j],o[i]]}
+  return{o,a:o.indexOf(cor)};
+}
+const samp=(f,a,b,n=140)=>Array.from({length:n+1},(_,i)=>{const x=a+(b-a)*i/n;return[x,f(x)]});
+function plot(P){
+  const W=540,H=340,L=62,R=18,T=14,B=50,pw=W-L-R,ph=H-T-B,r=v=>(+v).toFixed(1);
+  const X=x=>L+(x-P.x0)/(P.x1-P.x0)*pw,Y=y=>T+ph-(y-P.y0)/(P.y1-P.y0)*ph;
+  const mx=P.mx||P.xs,my=P.my||P.ys,isM=(v,s)=>Math.abs(v/s-Math.round(v/s))<1e-6;
+  let s='';
+  for(let i=0,n=Math.round((P.x1-P.x0)/mx);i<=n;i++){const x=P.x0+i*mx;s+=`<line class="${isM(x,P.xs)?'g2':'g1'}" x1="${r(X(x))}" x2="${r(X(x))}" y1="${T}" y2="${T+ph}"/>`}
+  for(let i=0,n=Math.round((P.y1-P.y0)/my);i<=n;i++){const y=P.y0+i*my;s+=`<line class="${isM(y,P.ys)?'g2':'g1'}" y1="${r(Y(y))}" y2="${r(Y(y))}" x1="${L}" x2="${L+pw}"/>`}
+  const mat=!!P.mat,ay=mat&&P.y0<=0&&P.y1>=0?Y(0):T+ph,ax=mat&&P.x0<=0&&P.x1>=0?X(0):L,org=!mat&&P.x0===0&&P.y0===0;
+  s+=`<line class="ax" x1="${L}" x2="${L+pw}" y1="${r(ay)}" y2="${r(ay)}"/><line class="ax" x1="${r(ax)}" x2="${r(ax)}" y1="${T}" y2="${T+ph}"/>`;
+  const lx=v=>P.fx?P.fx(v):fm(v),ly=v=>P.fy?P.fy(v):fm(v);
+  for(let i=0,n=Math.round((P.x1-P.x0)/P.xs);i<=n;i++){const x=P.x0+i*P.xs;if(mat?Math.abs(x)<1e-9:(org&&!i))continue;s+=`<text x="${r(X(x))}" y="${r(ay+17)}" text-anchor="middle">${lx(x)}</text>`}
+  for(let i=0,n=Math.round((P.y1-P.y0)/P.ys);i<=n;i++){const y=P.y0+i*P.ys;if(mat?Math.abs(y)<1e-9:(org&&!i))continue;s+=`<text x="${r(ax-7)}" y="${r(Y(y)+4)}" text-anchor="end">${ly(y)}</text>`}
+  if(mat||org)s+=`<text x="${r(ax-7)}" y="${r(ay+17)}" text-anchor="end">0</text>`;
+  s+=`<text class="lb" x="${r(L+pw/2)}" y="${H-8}" text-anchor="middle">${gx(P.xl||'')}</text><text class="lb" transform="translate(15 ${r(T+ph/2)}) rotate(-90)" text-anchor="middle">${gx(P.yl||'')}</text>`;
+  s+=`<clipPath id="gclip"><rect x="${L}" y="${T}" width="${pw}" height="${ph}"/></clipPath><g clip-path="url(#gclip)">`;
+  (P.bs||[]).forEach(([a,b,h])=>{s+=`<rect class="br" x="${r(X(a))}" y="${r(Y(h))}" width="${r(X(b)-X(a))}" height="${r(Y(0)-Y(h))}"/>`});
+  (P.ls||[]).forEach(l=>{s+=`<polyline class="s ${l.c||''}" points="${l.p.map(([x,y])=>r(X(x))+','+r(Y(y))).join(' ')}"/>`});
+  (P.ds||[]).forEach(([x,y])=>{s+=`<circle class="pt" cx="${r(X(x))}" cy="${r(Y(y))}" r="4"/>`});
+  s+='</g>';
+  (P.tl||[]).forEach(([x,y,t])=>{s+=`<text class="cl" x="${r(X(x))}" y="${r(Y(y))}" text-anchor="middle">${gx(t)}</text>`});
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${gx(P.al||'Graph')}">${s}</svg>`;
+}
+const eqs=(m,c)=>'y = '+(m===1?'':m===-1?'−':fm(m))+'x'+(c?(c>0?' + ':' − ')+fm(Math.abs(c)):'');
+const poly=(b,c)=>'x²'+(b?(b>0?' + ':' − ')+(Math.abs(b)===1?'':fm(Math.abs(b)))+'x':'')+(c?(c>0?' + ':' − ')+fm(Math.abs(c)):'');
+function lineG(m,c){
+  const ys=[-1,5].map(x=>m*x+c),st=Math.max(...ys,0)-Math.min(...ys,0)>12?2:1;
+  const y0=Math.floor((Math.min(...ys,0)-1)/st)*st,y1=Math.ceil((Math.max(...ys,0)+1)/st)*st;
+  return plot({mat:1,x0:-1,x1:5,y0,y1,xs:1,ys:st,mx:.5,my:st/2,xl:'x',yl:'y',ls:[{p:[[-1,m*-1+c],[5,m*5+c]]}]});
+}
+const GEN={
+'m-grad':{cs:{'edx-math':3,'cig-math':16,'cam-math-as':3},f(){
+  const m=pk([-3,-2,-1,-.5,.5,1,2,3]),c=ri(-3,3),y2=2*m+c;
+  return Object.assign(MC(fm(m),[fm(-m),fm(1/m),fm(c),fm(2*m)],i=>fm(m+i)),{q:'The graph shows a straight line. Find the gradient of the line.',svg:lineG(m,c),
+    e:`Chiziqdagi ikkita aniq nuqtani oling, masalan (0; ${fu(c)}) va (2; ${fu(y2)}). Gradient = y o'zgarishi ÷ x o'zgarishi = (${fu(y2)} − ${c<0?'('+fu(c)+')':fu(c)}) ÷ 2 = ${fu(m)}.`,
+    en:`Take two clear points on the line, e.g. (0, ${fm(c)}) and (2, ${fm(y2)}). Gradient = change in y ÷ change in x = (${fm(y2)} − ${pn(c)}) ÷ 2 = ${fm(m)}.`})}},
+'m-eq':{cs:{'edx-math':8,'cig-math':16,'cam-math-as':3},f(){
+  const m=pk([-3,-2,-1,-.5,.5,1,2,3]),c=pk([-3,-2,-1,1,2,3]);
+  return Object.assign(MC(eqs(m,c),[eqs(-m,c),eqs(m,-c),eqs(c,m),eqs(2*m,c)],i=>eqs(m+i,c)),{q:'Which equation matches the straight line shown in the graph?',svg:lineG(m,c),
+    e:`Chiziq y o'qini (0; ${fu(c)}) nuqtada kesadi, demak c = ${fu(c)}. x 1 ga oshganda y ${fu(m)} ga o'zgaradi, demak gradient m = ${fu(m)}. Tenglama: ${eqs(m,c)}.`,
+    en:`The line crosses the y-axis at (0, ${fm(c)}), so c = ${fm(c)}. When x increases by 1, y changes by ${fm(m)}, so the gradient m = ${fm(m)}. Equation: ${eqs(m,c)}.`})}},
+'m-roots':{cs:{'edx-math':18,'cig-math':17,'cam-math-as':1},f(){
+  const p=ri(-3,2),q=ri(p+1,4),b=-(p+q),c=p*q,f=x=>(x-p)*(x-q),vy=f((p+q)/2);
+  const y0=Math.floor(vy)-2-(Math.floor(vy)%2?1:0),svg=plot({mat:1,x0:-4,x1:5,y0,y1:10,xs:1,ys:2,mx:.5,my:1,xl:'x',yl:'y',ls:[{p:samp(f,-4,5)}]});
+  const ans=(a,b2)=>`x = ${fm(a)} or x = ${fm(b2)}`;
+  return Object.assign(MC(ans(p,q),[ans(-p,-q),ans(0,c),`x = ${fm((p+q)/2)}`,ans(p-1,q+1)],i=>ans(p-i,q+i)),{q:`The graph of y = ${poly(b,c)} is shown. Use the graph to solve ${poly(b,c)} = 0.`,svg,
+    e:`${poly(b,c)} = 0 tenglamaning yechimlari — egri chiziq x o'qini (y = 0) kesib o'tgan nuqtalar: x = ${fu(p)} va x = ${fu(q)}. Tekshirish: (x − ${pn(p)})(x − ${pn(q)}) = 0.`,
+    en:`The solutions of ${poly(b,c)} = 0 are where the curve crosses the x-axis (y = 0): x = ${fm(p)} and x = ${fm(q)}. Check: (x − ${pn(p)})(x − ${pn(q)}) = 0.`})}},
+'m-turn':{cs:{'edx-math':18,'cig-math':17,'cam-math-as':1},f(){
+  const h=ri(-2,3),k=ri(-4,4),sg=pk([1,-1]),f=x=>sg*(x-h)**2+k,x0=Math.min(-1,h-3),x1=Math.max(1,h+3);
+  const lo=sg>0?k:k-9,hi=sg>0?k+9:k,y0=Math.min(lo,0)-1,y1=Math.max(hi,0)+1;
+  const svg=plot({mat:1,x0,x1,y0,y1,xs:1,ys:1,mx:.5,my:.5,xl:'x',yl:'y',ls:[{p:samp(f,x0,x1)}]}),P=(a,b)=>`(${fm(a)}, ${fm(b)})`;
+  return Object.assign(MC(P(h,k),[P(k,h),P(-h,k),P(h,-k),P(0,f(0))],i=>P(h+i,k)),{q:'The graph shows a quadratic curve. What are the coordinates of its turning point?',svg,
+    e:`Burilish nuqtasi — egri chiziqning eng ${sg>0?'past':'baland'} nuqtasi. Grafikdan: x = ${fu(h)}, y = ${fu(k)}. Javob (${fu(h)}; ${fu(k)}).`,
+    en:`The turning point is the ${sg>0?'lowest':'highest'} point of the curve. From the graph: x = ${fm(h)}, y = ${fm(k)}, so the turning point is (${fm(h)}, ${fm(k)}).`})}},
+'m-hist':{cs:{'edx-math':45,'cig-math':21},f(){
+  const bd=pk([[0,10,20,40,60,100],[0,20,30,40,60,80],[0,10,30,40,50,80]]),fd=bd.slice(1).map(()=>.2*ri(2,15));
+  const ws=bd.slice(1).map((b,i)=>b-bd[i]),ix=ws.map((w,i)=>[w,i]).filter(([w])=>w>10).map(x=>x[1]),i=ix.length?pk(ix):ri(0,4),w=ws[i],F=Math.round(fd[i]*w);
+  const mxf=Math.ceil(Math.max(...fd)),svg=plot({x0:0,x1:bd[5],y0:0,y1:mxf,xs:10,ys:1,mx:5,my:.2,xl:'Time, t (minutes)',yl:'Frequency density',bs:bd.slice(1).map((b,j)=>[bd[j],b,fd[j]])});
+  return Object.assign(MC(fm(F),[fm(+fd[i].toFixed(1)),fm(F*2),fm(Math.round(F/2)),fm(F+w)],j=>fm(F+j*2)),{q:`The histogram shows the time, t minutes, some students spent on homework. How many students spent ${bd[i]} < t ≤ ${bd[i+1]} minutes?`,svg,
+    e:`Gistogrammada ustun balandligi — chastota zichligi, ustun yuzasi — chastota. Chastota = zichlik × sinf kengligi = ${fu(+fd[i].toFixed(1))} × ${w} = ${F}.`,
+    en:`In a histogram the bar height is frequency density and the bar area is frequency. Frequency = frequency density × class width = ${fm(+fd[i].toFixed(1))} × ${w} = ${F}.`})}},
+'m-cf':{cs:{'edx-math':20,'cig-math':21},f(){
+  const n=pk([40,60,80,100,120]),k=ri(2,4),h=n/2,cf=[0];
+  for(let j=1;j<k;j++)cf.push(cf[j-1]+Math.max(1,Math.round((h-cf[j-1])/(k-j+1)*(.6+Math.random()*.6))));
+  cf.push(h);for(let j=k+1;j<6;j++)cf.push(cf[j-1]+Math.max(1,Math.round((n-cf[j-1])/(6-j+1)*(.6+Math.random()*.6))));cf.push(n);
+  for(let j=1;j<cf.length;j++)if(cf[j]<=cf[j-1])cf[j]=cf[j-1]+1;cf[6]=n;
+  const med=k*10,ys=n/4,svg=plot({x0:0,x1:60,y0:0,y1:n,xs:10,ys,mx:2,my:n/20,xl:'Mass (kg)',yl:'Cumulative frequency',ls:[{p:cf.map((v,j)=>[j*10,v])}],ds:cf.map((v,j)=>[j*10,v])});
+  return Object.assign(MC(med+' kg',[h+' kg',(med+10)+' kg',(med-10)+' kg','30 kg'],j=>(med+5*j)+' kg'),{q:`The cumulative frequency graph shows the masses of ${n} parcels. Use the graph to estimate the median mass.`,svg,
+    e:`Mediana — ${n} ning yarmi, ya'ni ${h}-qiymat. y = ${h} dan gorizontal chiziq tortib, grafikka yetgach pastga tushamiz: mediana ≈ ${med} kg.`,
+    en:`The median is the value halfway through the data: the ${h}th value. Draw across from ${h} on the cumulative frequency axis to the graph, then down: median ≈ ${med} kg.`})}},
+'p-dt':{cs:{'edx-phys':1,'cig-phys':2,'cam-phys-as':1},f(){
+  const v1=pk([2,4,6]),t1=ri(2,5),t2=t1+ri(2,4),v3=pk([2,4]),t3=t2+ri(2,4),d1=v1*t1,d3=d1+v3*(t3-t2),ys=d3>30?10:5;
+  const svg=plot({x0:0,x1:t3+1,y0:0,y1:Math.ceil((d3+2)/ys)*ys,xs:1,ys,my:ys/5,xl:'Time / s',yl:'Distance / m',ls:[{p:[[0,0],[t1,d1],[t2,d1],[t3,d3],[t3+1,d3]]}],
+    tl:[[t1/2-.35,d1/2+ys*.35,'A'],[(t1+t2)/2,d1+ys*.35,'B'],[(t2+t3)/2-.35,(d1+d3)/2+ys*.35,'C']]});
+  const vr=ri(0,2);
+  if(vr<2){const v=vr?v3:v1,d=vr?d3-d1:d1,t=vr?t3-t2:t1,sec=vr?'C':'A';
+    return Object.assign(MC(fm(v)+' m/s',[fm(d)+' m/s',fm(t/d)+' m/s',fm(v*2)+' m/s',fm(d3/t3)+' m/s'],j=>fm(v+j)+' m/s'),{q:`The distance–time graph shows a cyclist's journey. What is the speed of the cyclist in section ${sec}?`,svg,
+      e:`Masofa–vaqt grafigida tezlik = qiyalik (gradient). ${sec} qismida: ${d} m ÷ ${t} s = ${fu(v)} m/s.`,en:`On a distance–time graph, speed = gradient. In section ${sec}: ${d} m ÷ ${t} s = ${fm(v)} m/s.`})}
+  const t=t2-t1;
+  return Object.assign(MC(t+' s',[t1+' s',t2+' s',d1+' s',(t3-t2)+' s'],j=>(t+j)+' s'),{q:'The distance–time graph shows a cyclist\'s journey. For how long was the cyclist stationary?',svg,
+    e:`Gorizontal qism (B) — masofa o'zgarmaydi, ya'ni velosipedchi to'xtab turgan. Vaqt: ${t2} s − ${t1} s = ${t} s.`,en:`The horizontal section (B) means the distance does not change, so the cyclist is stationary. Time: ${t2} s − ${t1} s = ${t} s.`})}},
+'p-vt-a':{cs:{'edx-phys':1,'cig-phys':2,'cam-phys-as':2},f(){
+  const u=pk([0,2,4]),a=pk([.5,1,2,3]),t1=pk([2,4,6]),v=u+a*t1,t2=t1+ri(3,5),ys=v>12?4:2;
+  const svg=plot({x0:0,x1:t2,y0:0,y1:Math.ceil((v+2)/ys)*ys,xs:1,ys,my:ys/4,xl:'Time / s',yl:'Velocity / m/s',ls:[{p:[[0,u],[t1,v],[t2,v]]}]});
+  return Object.assign(MC(fm(a)+' m/s²',[fm(v/t1)+' m/s²',fm(v)+' m/s²',fm(2*a)+' m/s²',fm(t1/(v-u))+' m/s²'],j=>fm(a+j)+' m/s²'),{q:`The velocity–time graph shows the motion of a car. Calculate the acceleration of the car during the first ${t1} s.`,svg,
+    e:`Tezlanish = tezlik o'zgarishi ÷ vaqt = (${fu(v)} − ${fu(u)}) m/s ÷ ${t1} s = ${fu(a)} m/s². Bu grafikning qiyaligi.`,en:`Acceleration = change in velocity ÷ time = (${fm(v)} − ${fm(u)}) m/s ÷ ${t1} s = ${fm(a)} m/s². This is the gradient of the graph.`})}},
+'p-vt-d':{cs:{'edx-phys':1,'cig-phys':2,'cam-phys-as':2},f(){
+  const v=pk([4,6,8,10,12]),t1=ri(2,5),t2=t1+ri(2,6),t3=t2+ri(2,4),d=v*t1/2+v*(t2-t1)+v*(t3-t2)/2,ys=v>8?2:1;
+  const svg=plot({x0:0,x1:t3+1,y0:0,y1:v+ys,xs:1,ys,xl:'Time / s',yl:'Velocity / m/s',ls:[{p:[[0,0],[t1,v],[t2,v],[t3,0],[t3+1,0]]}]});
+  return Object.assign(MC(d+' m',[v*t3+' m',v*(t2-t1)+' m',(v*t1+v*(t2-t1)+v*(t3-t2))+' m',d/2+' m'],j=>(d+v*j)+' m'),{q:'The velocity–time graph shows a short journey. Calculate the total distance travelled.',svg,
+    e:`Masofa = tezlik–vaqt grafigi ostidagi yuza. ½·${t1}·${v} + ${t2-t1}·${v} + ½·${t3-t2}·${v} = ${fu(v*t1/2)} + ${v*(t2-t1)} + ${fu(v*(t3-t2)/2)} = ${fu(d)} m.`,
+    en:`Distance = area under a velocity–time graph. ½×${t1}×${v} + ${t2-t1}×${v} + ½×${t3-t2}×${v} = ${fm(v*t1/2)} + ${v*(t2-t1)} + ${fm(v*(t3-t2)/2)} = ${fm(d)} m.`})}},
+'p-iv':{cs:{'edx-phys':8,'cig-phys':18,'cam-phys-as':10},f(){
+  const R=pk([2,4,5,8,10,20,25,40]),I=12/R,ys=[.05,.1,.2,.5,1,2].find(s=>I/s<=8),y1=Math.ceil(I/ys+.001)*ys;
+  const svg=plot({x0:0,x1:12,y0:0,y1,xs:2,ys,mx:1,my:ys/2,xl:'Potential difference / V',yl:'Current / A',ls:[{p:[[0,0],[12,I]]}]});
+  return Object.assign(MC(R+' Ω',[fm(1/R)+' Ω',2*R+' Ω',fm(R/2)+' Ω',fm(12*I)+' Ω'],j=>(R+j*2)+' Ω'),{q:'The graph shows how the current in a resistor varies with the potential difference across it. Calculate the resistance of the resistor.',svg,
+    e:`R = V ÷ I. Grafikdan: V = 12 V da I = ${fu(I)} A. R = 12 ÷ ${fu(I)} = ${R} Ω.`,en:`R = V ÷ I. From the graph, at V = 12 V the current I = ${fm(I)} A. R = 12 ÷ ${fm(I)} = ${R} Ω.`})}},
+'p-hooke':{cs:{'edx-phys':2,'cig-phys':5,'cam-phys-as':7},f(){
+  const k=pk([20,25,40,50,80,100]),F=k*.2,ys=[.5,1,2,4,5].find(s=>F/s<=8),F10=k*.1;
+  const svg=plot({x0:0,x1:20,y0:0,y1:Math.ceil(F/ys)*ys,xs:2,ys,mx:1,my:ys/2,xl:'Extension / cm',yl:'Force / N',ls:[{p:[[0,0],[20,F]]}]});
+  return Object.assign(MC(k+' N/m',[fm(k/100)+' N/m',k*100+' N/m',fm(k/10)+' N/m',2*k+' N/m'],j=>(k+j*5)+' N/m'),{q:'The graph shows force against extension for a spring. Calculate the spring constant k of the spring.',svg,
+    e:`k = F ÷ x. Grafikdan: x = 10 cm = 0,10 m da F = ${fu(F10)} N. k = ${fu(F10)} ÷ 0,10 = ${k} N/m. Santimetrni metrga o'tkazishni unutmang.`,en:`k = F ÷ x. From the graph, at x = 10 cm = 0.10 m the force F = ${fm(F10)} N. k = ${fm(F10)} ÷ 0.10 = ${k} N/m. Remember to convert cm to m.`})}},
+'p-half':{cs:{'edx-phys':23,'cig-phys':23,'cam-phys-a':29},f(){
+  const A0=pk([800,1200,1600]),T=pk([2,3,4,5]),x1=4*T,svg=plot({x0:0,x1,y0:0,y1:A0,xs:T>3?2:1,ys:A0/8,mx:T>3?1:.5,my:A0/16,xl:'Time / min',yl:'Activity / Bq',ls:[{p:samp(t=>A0*.5**(t/T),0,x1)}]});
+  if(Math.random()<.6)return Object.assign(MC(T+' min',[fm(T/2)+' min',2*T+' min',(T+1)+' min',3*T+' min'],j=>(T+j)+' min'),{q:'The graph shows how the activity of a radioactive sample changes with time. Use the graph to find the half-life of the sample.',svg,
+    e:`Yarim yemirilish davri — aktivlik ikki marta kamayishi uchun ketgan vaqt. ${A0} Bq dan ${A0/2} Bq gacha: ${T} min. ${A0/2} dan ${A0/4} gacha ham ${T} min.`,en:`The half-life is the time for the activity to halve. From ${A0} Bq to ${A0/2} Bq takes ${T} min (and ${A0/2} to ${A0/4} Bq also takes ${T} min).`});
+  return Object.assign(MC(A0/4+' Bq',[A0/2+' Bq',A0/8+' Bq',Math.round(A0/3)+' Bq',A0/16+' Bq'],j=>(A0/4+j*50)+' Bq'),{q:`The graph shows how the activity of a radioactive sample changes with time. What is the activity after ${2*T} minutes?`,svg,
+    e:`Grafikdan yarim yemirilish davri ${T} min. ${2*T} min = 2 ta yarim yemirilish davri: ${A0} → ${A0/2} → ${A0/4} Bq.`,en:`From the graph the half-life is ${T} min. ${2*T} min = 2 half-lives: ${A0} → ${A0/2} → ${A0/4} Bq.`})}},
+'c-gas':{cs:{'edx-chem':20,'cig-chem':8,'cam-chem-as':9},f(){
+  const Vf=pk([40,48,60,72,80,96]),tau=pk([8,10,12]),x1=Math.ceil(6*tau/10)*10,ys=Vf>60?20:10,P={x0:0,x1,y0:0,y1:Math.ceil((Vf+ys/2)/ys)*ys,xs:10,ys,mx:5,my:ys/5,xl:'Time / s',yl:'Volume of CO₂ / cm³'};
+  if(Math.random()<.5){P.ls=[{p:samp(t=>Vf*(1-Math.exp(-t/tau)),0,x1)}];
+    return Object.assign(MC(Vf+' cm³',[Vf/2+' cm³',(Vf+ys)+' cm³',(Vf-ys)+' cm³',2*Vf+' cm³'],j=>(Vf+j*4)+' cm³'),{q:'Marble chips react with dilute hydrochloric acid. The graph shows the total volume of carbon dioxide collected. What is the total volume of gas produced?',svg:plot(P),
+      e:`Reaksiya tugagach grafik gorizontal bo'lib qoladi — gaz boshqa ajralmaydi. Shu qismdagi hajm: ${Vf} cm³.`,en:`When the reaction stops, the graph levels off because no more gas is produced. The volume there is ${Vf} cm³.`})}
+  const tb=tau/2.5,C=Math.random()<.5;
+  P.ls=[{p:samp(t=>Vf*(1-Math.exp(-t/tau)),0,x1)},{p:samp(t=>(C?Vf/2:Vf)*(1-Math.exp(-t/(C?tau:tb))),0,x1),c:C?'dsh':'s2'}];
+  P.tl=[[x1*.82,Vf-ys*.45,'A'],C?[x1*.82,Vf/2+ys*.35,'C']:[tb*1.2,Vf*.85,'B']];
+  const ok=C?'Using half the mass of marble chips':'Using powdered marble instead of chips (same mass)';
+  return Object.assign(MC(ok,['Using powdered marble instead of chips (same mass)','Using half the mass of marble chips','Using a lower temperature','Using more dilute acid'],j=>'Adding water to the acid'),{q:`Curve A shows the volume of CO₂ when marble chips react with excess hydrochloric acid. The experiment is repeated with one change. Which change gives curve ${C?'C':'B'}?`,svg:plot(P),
+    e:C?`C egri chizig'ining oxirgi hajmi A dan ikki marta kam. Kislota ortiqcha, demak gaz miqdorini marmar belgilaydi: marmar yarmiga kamaygan.`:`B tezroq ko'tariladi (qiyaligi katta), lekin oxirgi hajm A bilan bir xil. Demak tezlik oshgan, moddalar miqdori o'zgarmagan: kukun sirt yuzasi katta, to'qnashuvlar tez-tez bo'ladi.`,
+    en:C?`Curve C ends at half the final volume of A. The acid is in excess, so the amount of marble decides how much gas forms: half the mass of marble was used.`:`Curve B is steeper (faster rate) but reaches the same final volume, so the amounts did not change. Powder has a larger surface area, so collisions happen more often.`})}},
+'c-heat':{cs:{'edx-chem':1,'cig-chem':1},f(){
+  const mp=pk([-20,-10,0,10,20,40,50,60]),bp=mp+pk([40,60,80,100,120]),a=ri(1,3),b=a+ri(3,5),c=b+ri(2,4),d=c+ri(4,6),e=d+2;
+  const y0=Math.floor((mp-30)/10)*10,y1=Math.ceil((bp+30)/20)*20,ys=y1-y0>120?20:10;
+  const svg=plot({x0:0,x1:e,y0,y1,xs:2,ys,mx:1,my:ys/2,xl:'Time / min',yl:'Temperature / °C',ls:[{p:[[0,mp-20],[a,mp],[b,mp],[c,bp],[d,bp],[e,bp+20]]}]});
+  const vr=ri(0,2);
+  if(vr<2){const T=vr?bp:mp,nm=vr?'boiling':'melting',nu=vr?'qaynash':'erish';
+    return Object.assign(MC(fm(T)+' °C',[fm(vr?mp:bp)+' °C',fm(T+10)+' °C',fm(T-10)+' °C',fm(vr?bp+20:mp-20)+' °C'],j=>fm(T+5*j)+' °C'),{q:`A solid is heated at a constant rate. The graph shows how its temperature changes. What is the ${nm} point of the substance?`,svg,
+      e:`Gorizontal qismlarda holat o'zgaradi: energiya zarrachalar orasidagi tortishishni yengishga sarflanadi, harorat o'zgarmaydi. ${vr?'Ikkinchi':'Birinchi'} gorizontal qism — ${nu}: ${fu(T)} °C.`,en:`On the flat sections the state changes: energy is used to overcome the forces between particles, so temperature stays constant. The ${vr?'second':'first'} flat section is ${nm}: ${fm(T)} °C.`})}
+  const L=['solid only','liquid only','solid and liquid','liquid and gas'];
+  return Object.assign(MC('solid and liquid',L,()=>'gas only'),{q:`A solid is heated at a constant rate. The graph shows how its temperature changes. What is present between ${a} and ${b} minutes?`,svg,
+    e:`${a}–${b} min oralig'ida harorat ${fu(mp)} °C da o'zgarmaydi — modda eriyapti. Bu vaqtda qattiq modda ham, suyuqlik ham bor.`,en:`Between ${a} and ${b} min the temperature stays at ${fm(mp)} °C: the substance is melting, so both solid and liquid are present.`})}},
+'c-sol':{cs:{'edx-chem':2,'cig-chem':12},f(){
+  const s0=pk([10,15,20,25,30]),g=pk([.5,1,1.5]),S=T=>s0+g*T,ys=S(100)>100?20:10;
+  const svg=plot({x0:0,x1:100,y0:0,y1:Math.ceil(S(100)/ys)*ys,xs:10,ys,mx:5,my:ys/4,xl:'Temperature / °C',yl:'Solubility / g per 100 g water',ls:[{p:[[0,s0],[100,S(100)]]}]});
+  if(Math.random()<.5){const T=pk([20,30,40,50,60,70,80]),v=S(T);
+    return Object.assign(MC(fm(v)+' g',[fm(S(T+10))+' g',fm(S(T-10))+' g',fm(T)+' g',fm(v*2)+' g'],j=>fm(v+5*j)+' g'),{q:`The graph shows the solubility of salt X in water. What mass of X dissolves in 100 g of water at ${T} °C to make a saturated solution?`,svg,
+      e:`x o'qida ${T} °C ni topib, grafikka qadar yuqoriga chiqamiz, keyin chapga: ${fu(v)} g (100 g suvda).`,en:`Find ${T} °C on the x-axis, go up to the line, then across: ${fm(v)} g per 100 g of water.`})}
+  const T1=pk([60,70,80,90]),T2=pk([10,20,30]),m=S(T1)-S(T2);
+  return Object.assign(MC(fm(m)+' g',[fm(S(T1))+' g',fm(S(T2))+' g',fm(S(T1)+S(T2))+' g',fm(m/2)+' g'],j=>fm(m+5*j)+' g'),{q:`A saturated solution of X in 100 g of water is cooled from ${T1} °C to ${T2} °C. What mass of X crystallises?`,svg,
+    e:`${T1} °C da ${fu(S(T1))} g, ${T2} °C da ${fu(S(T2))} g eriydi. Ortiqchasi kristallanadi: ${fu(S(T1))} − ${fu(S(T2))} = ${fu(m)} g.`,en:`At ${T1} °C, ${fm(S(T1))} g dissolves; at ${T2} °C only ${fm(S(T2))} g. The rest crystallises: ${fm(S(T1))} − ${fm(S(T2))} = ${fm(m)} g.`})}},
+'b-enzT':{cs:{'edx-bio':1,'cig-bio':5,'cam-bio':3},f(){
+  const To=pk([30,35,40,45]),f=T=>T<To?100*Math.exp(-(((T-To)/16)**2)):Math.max(0,100*(1-((T-To)/14)**2)),Tz=To+14;
+  const svg=plot({x0:0,x1:70,y0:0,y1:100,xs:10,ys:20,mx:5,my:10,xl:'Temperature / °C',yl:'Rate of reaction (a.u.)',ls:[{p:samp(f,0,70,200)}]});
+  if(Math.random()<.5)return Object.assign(MC(To+' °C',[(To+10)+' °C',Tz+' °C',(To-10)+' °C','37 °C'],j=>(To+5*j)+' °C'),{q:'The graph shows the effect of temperature on the rate of an enzyme-controlled reaction. What is the optimum temperature of this enzyme?',svg,
+    e:`Optimal harorat — reaksiya tezligi eng yuqori bo'lgan harorat. Grafikning cho'qqisi: ${To} °C.`,en:`The optimum temperature is where the rate is highest: the peak of the graph is at ${To} °C.`});
+  return Object.assign(MC('The enzyme is denatured: its active site changes shape',['The enzyme molecules have less kinetic energy','The enzyme is killed by the heat','All the substrate has been used up','The enzyme is denatured: its active site changes shape'],()=>'The products block the enzyme'),{q:`The graph shows the effect of temperature on an enzyme-controlled reaction. Why is the rate zero at ${Tz} °C?`,svg,
+    e:`Yuqori haroratda fermentdagi bog'lar uziladi, faol markaz shakli o'zgaradi (denaturatsiya). Substrat endi faol markazga mos kelmaydi. Ferment tirik emas, shuning uchun «o'ldi» deyilmaydi.`,en:`At high temperature bonds in the enzyme break and the active site changes shape (denaturation), so the substrate no longer fits. Enzymes are not alive, so they are not "killed".`})}},
+'b-enzpH':{cs:{'edx-bio':1,'cig-bio':5,'cam-bio':3},f(){
+  const p=pk([2,7,8]),f=x=>100*Math.exp(-(((x-p)/1.4)**2)),svg=plot({x0:0,x1:14,y0:0,y1:100,xs:1,ys:20,mx:.5,my:10,xl:'pH',yl:'Rate of reaction (a.u.)',ls:[{p:samp(f,0,14,200)}]});
+  const W={2:'Stomach',7:'Mouth',8:'Small intestine'},Wu={2:'oshqozon',7:"og'iz bo'shlig'i",8:'ingichka ichak'};
+  if(Math.random()<.5)return Object.assign(MC('pH '+p,['pH '+(p+2),'pH '+(p-1),'pH '+(p===7?2:7),'pH 14'],j=>'pH '+(p+j)),{q:'The graph shows the effect of pH on the rate of reaction of an enzyme. What is the optimum pH of this enzyme?',svg,
+    e:`Optimal pH — tezlik eng yuqori bo'lgan nuqta: pH ${p}.`,en:`The optimum pH is where the rate is highest: pH ${p}.`});
+  return Object.assign(MC(W[p],['Stomach','Mouth','Small intestine','Large intestine'],()=>'Blood'),{q:'The graph shows the effect of pH on a digestive enzyme. In which part of the human gut does this enzyme most likely work?',svg,
+    e:`Optimal pH ${p}. ${p===2?"Oshqozonda xlorid kislota bor, muhit kuchli kislotali (pepsin).":p===7?"Og'izda so'lak muhiti neytral (so'lak amilazasi).":"Ingichka ichakda o't va oshqozon osti bezi shirasi muhitni kuchsiz ishqoriy qiladi."} Javob: ${Wu[p]}.`,
+    en:`The optimum pH is ${p}. ${p===2?'The stomach contains hydrochloric acid, so it is strongly acidic (e.g. pepsin).':p===7?'Saliva in the mouth is about neutral (salivary amylase).':'Bile and pancreatic juice make the small intestine slightly alkaline.'}`})}},
+'b-pop':{cs:{'edx-bio':14,'cig-bio':18},f(){
+  const K=pk([400,500,600,800]),N0=K/40,r=pk([.35,.4,.45]),f=t=>K/(1+(K/N0-1)*Math.exp(-r*t)),ys=K>600?200:100;
+  const svg=plot({x0:0,x1:30,y0:0,y1:K+ys,xs:5,ys,mx:1,my:ys/4,xl:'Time / days',yl:'Number of yeast cells (thousands)',ls:[{p:samp(f,0,30)}]});
+  if(Math.random()<.5)return Object.assign(MC(K+' thousand',[K/2+' thousand',(K+ys)+' thousand',N0+' thousand',(K-ys)+' thousand'],j=>(K+50*j)+' thousand'),{q:'The graph shows the growth of a population of yeast cells. What is the maximum population that the environment can support?',svg,
+    e:`Oxirida grafik gorizontal bo'ladi: tug'ilish va o'lim tenglashadi. Bu muhit sig'imi: taxminan ${K} ming hujayra.`,en:`At the end the graph levels off because birth rate equals death rate. This carrying capacity is about ${K} thousand cells.`});
+  return Object.assign(MC('Birth rate equals death rate because of limited food and space',['All the yeast cells have stopped reproducing','There are no predators','The population is in the log (exponential) phase','Birth rate equals death rate because of limited food and space'],()=>'The temperature is too low'),{q:'The graph shows the growth of a population of yeast cells. Why does the population stop increasing after about 20 days?',svg,
+    e:`Statsionar fazada oziq va joy yetishmaydi, chiqindilar to'planadi. Hujayralar ko'payishda davom etadi, lekin o'lim tezligi tug'ilish tezligiga tenglashadi.`,en:`In the stationary phase food and space are limited and wastes build up. Cells still reproduce, but the death rate now equals the birth rate.`})}},
+'b-photo':{cs:{'edx-bio':10,'cig-bio':6,'cam-bio-a':13},f(){
+  const R1=pk([20,30,40]),R2=R1*1.5,f1=x=>R1*(1-Math.exp(-x/1.6)),f2=x=>R2*(1-Math.exp(-x/2.1)),ys=R2>40?10:5;
+  const svg=plot({x0:0,x1:12,y0:0,y1:Math.ceil((R2+ys)/ys)*ys,xs:2,ys,mx:1,my:ys/2,xl:'Light intensity (a.u.)',yl:'Rate of photosynthesis (a.u.)',ls:[{p:samp(f2,0,12),c:'s2'},{p:samp(f1,0,12)}],tl:[[10.2,R2+ys*.35,'0.10% CO₂'],[10.2,R1+ys*.35,'0.04% CO₂']]});
+  if(Math.random()<.5)return Object.assign(MC('Carbon dioxide concentration',['Light intensity','Carbon dioxide concentration','Amount of oxygen','Number of stomata'],()=>'Amount of water'),{q:'The graph shows the rate of photosynthesis at two carbon dioxide concentrations. At high light intensity, what limits the rate for the 0.04% CO₂ curve?',svg,
+    e:`Yuqori yorug'likda 0,04% egri chizig'i gorizontal — yorug'likni oshirish tezlikni oshirmaydi. CO₂ ko'paytirilganda (0,10%) tezlik oshadi, demak cheklovchi omil — CO₂ konsentratsiyasi.`,en:`At high light intensity the 0.04% curve is flat, so more light does not help. With more CO₂ (0.10%) the rate is higher, so CO₂ concentration is the limiting factor.`});
+  return Object.assign(MC(R2+' a.u.',[R1+' a.u.',(R2+ys)+' a.u.',(R2-R1)+' a.u.',2*R1+' a.u.'],j=>(R2+5*j)+' a.u.'),{q:'The graph shows the rate of photosynthesis at two carbon dioxide concentrations. What is the maximum rate at 0.10% CO₂?',svg,
+    e:`0,10% CO₂ egri chizig'i yuqori yorug'likda taxminan ${R2} da gorizontal bo'ladi. Bu eng yuqori tezlik.`,en:`The 0.10% CO₂ curve levels off at about ${R2}; this is the maximum rate.`})}},
+'b-osm':{cs:{'edx-bio':1,'cig-bio':3,'cam-bio':4},f(){
+  const c0=pk([.2,.25,.3,.35,.4]),sl=pk([40,50,60]),f=c=>sl*(c0-c),cs=[0,.2,.4,.6,.8,1],y0=Math.floor(f(1)/10)*10,y1=Math.ceil(f(0)/10)*10+10;
+  const svg=plot({mat:1,x0:0,x1:1,y0,y1,xs:.2,ys:10,mx:.05,my:2,xl:'Sucrose concentration / mol/dm³',yl:'Change in mass / %',ls:[{p:[[0,f(0)],[1,f(1)]]}],ds:cs.map(c=>[c,f(c)])});
+  if(Math.random()<.5){const u=' mol/dm³';
+    return Object.assign(MC(fm(c0)+u,[fm(c0+.1)+u,fm(c0-.1)+u,'0'+u,fm(f(0))+u],j=>fm(c0+.05*(j+2))+u),{q:'Pieces of potato were placed in sucrose solutions for one hour. The graph shows the percentage change in mass. At what concentration is there no net movement of water?',svg,
+      e:`Massa o'zgarmagan nuqta (0%) — grafik x o'qini kesib o'tgan joy: ${fu(c0)} mol/dm³. Bu konsentratsiyada kartoshka hujayralari va eritmaning suv potensiali teng.`,en:`No change in mass (0%) is where the line crosses the x-axis: ${fm(c0)} mol/dm³. Here the water potential of the potato cells equals that of the solution.`})}
+  return Object.assign(MC('Water moves out of the cells by osmosis',['Water moves into the cells by osmosis','Sucrose moves into the cells by active transport','Sucrose moves out of the cells by diffusion','Water moves out of the cells by osmosis'],()=>'The cells burst'),{q:'Pieces of potato were placed in sucrose solutions. The graph shows the percentage change in mass. Why do the pieces lose mass in 0.8 mol/dm³ sucrose solution?',svg,
+    e:`0,8 mol/dm³ eritmaning suv potensiali hujayralardagidan past. Suv hujayradan tashqariga osmos orqali, qisman o'tkazuvchan membrana orqali chiqadi, shuning uchun massa kamayadi.`,en:`The 0.8 mol/dm³ solution has a lower water potential than the cells, so water leaves the cells by osmosis through the partially permeable membrane and the mass falls.`})}},
+};
+function addGen(){for(const g in GEN)for(const c in GEN[g].cs)if(COURSES[c]&&COURSES[c].topics[GEN[g].cs[c]])BANK.push({id:'g-'+g,c,t:GEN[g].cs[c],q:'',o:['','','',''],a:0,e:'',gen:g})}
+function inst(q){if(!q||!q.gen)return q;let r;try{r=GEN[q.gen].f()}catch(e){console.error('grafik',q.gen,e);return null}return Object.assign({},q,r)}
+
+const okImg=v=>typeof v==='string'&&/^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(v);
+const media=q=>q.svg?'<div class="gph nt">'+q.svg+'</div>':okImg(q.img)?'<div class="gph"><img src="'+q.img+'" alt="Savol rasmi" loading="lazy"></div>':'';
+function gAid(q){if(!q.gen)return q.id;const d=dayKey(),n=bugun.d===d?bugun.ids.filter(x=>String(x).startsWith(q.id+'#')).length:0;return n<3?q.id+'#'+n:null}
 
 const ICON={bio:'<path d="M12 21c-5-3-8-7-8-12a8 8 0 0 1 16 0c0 5-3 9-8 12z"/><path d="M12 21V9M12 13l-3-3M12 16l3-3"/>',chem:'<path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3"/><path d="M7.5 15h9"/>',phys:'<circle cx="12" cy="12" r="2"/><ellipse cx="12" cy="12" rx="9" ry="3.5"/><ellipse cx="12" cy="12" rx="9" ry="3.5" transform="rotate(60 12 12)"/><ellipse cx="12" cy="12" rx="9" ry="3.5" transform="rotate(120 12 12)"/>',cs:'<rect x="6" y="6" width="12" height="12" rx="2"/><rect x="9.5" y="9.5" width="5" height="5"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/>',math:'<path d="M17 5H7l5 7-5 7h10"/>'};
 const COL={bio:'#1f8a5b',chem:'#d4572a',phys:'#2563c9',cs:'#6a4fd0',math:'#b07a0c'};
@@ -518,12 +729,12 @@ function chips(){
   const te=Object.entries(TOP());
   $('topics').innerHTML=te.length>6?`<select id="tsel" aria-label="Mavzu"><option value="0">Barcha mavzular (${te.length} ta)</option>${te.map(([k,v])=>`<option class="nt" value="${k}" ${+k===topic?'selected':''}>${v}</option>`).join('')}</select>`:[[0,'Hammasi'],...te].map(([k,v])=>`<button class="chip" data-t="${k}" aria-pressed="${+k===topic}">${+k?'<span class="nt">'+v+'</span>':v}</button>`).join('');
   const nw=all().filter(q=>q.a===-1).length;
-  $('modes').innerHTML='<span class="glbl">Rejim</span>'+[['mix','Aralash'],['x','Xatolar'],['new','Yangilar'],['ex','⏱ Imtihon']].map(([k,v])=>`<button class="chip" data-m="${k}" aria-pressed="${k===mode}">${v}</button>`).join('')+`<span class="sepv"></span><span class="glbl">Savol turi</span>`+[['all','Hamma tur'],['mcq','A–D test'],['w','Yozma'+(nw?'':' · yo\'q')]].map(([k,v])=>`<button class="chip" data-qt="${k}" aria-pressed="${mode==='ex'?k==='mcq':k===qtype}" ${mode==='ex'?'disabled':''}>${v}</button>`).join('');
+  $('modes').innerHTML='<span class="glbl">Rejim</span>'+[['mix','Aralash'],['x','Xatolar'],['new','Yangilar'],['ex','⏱ Imtihon']].map(([k,v])=>`<button class="chip" data-m="${k}" aria-pressed="${k===mode}">${v}</button>`).join('')+`<span class="sepv"></span><span class="glbl">Savol turi</span>`+[['all','Hamma tur'],['mcq','A–D test'],['g','📈 Grafikli'],['w','Yozma'+(nw?'':' · yo\'q')]].map(([k,v])=>`<button class="chip" data-qt="${k}" aria-pressed="${mode==='ex'?k==='mcq':k===qtype}" ${mode==='ex'?'disabled':''}>${v}</button>`).join('');
   $('fT').innerHTML=te.map(([k,v])=>`<option class="nt" value="${k}">${v}</option>`).join('');
   shelf();
 }
 function pool(){
-  let p=all().filter(q=>(!topic||q.t===topic)&&(qtype==='all'||(qtype==='w')===(q.a===-1)));
+  let p=all().filter(q=>(!topic||q.t===topic)&&(qtype==='all'||(qtype==='g'?!!(q.gen||q.img):(qtype==='w')===(q.a===-1))));
   if(mode==='x')p=p.filter(q=>prog[q.id]&&prog[q.id].s&&prog[q.id].b===0);
   if(mode==='new')p=p.filter(q=>!prog[q.id]||!prog[q.id].s);
   return p;
@@ -536,7 +747,7 @@ function pick(){
   for(let i=0;i<p.length;i++){r-=w[i];if(r<=0)return p[i]}
   return p[p.length-1];
 }
-function next(){if(mode==='ex'){if(!exRun())exSetup();return}cur=pick();answered=false;render();if(cur&&cur.a===-1){const w=$('wi');if(w)w.focus({preventScroll:true})}}
+function next(){if(mode==='ex'){if(!exRun())exSetup();return}cur=inst(pick());answered=false;render();if(cur&&cur.a===-1){const w=$('wi');if(w)w.focus({preventScroll:true})}}
 function render(){
   if(!cur){
     const t=mode==='x'?"Takrorlanadigan xato yo'q. Zo'r natija!":mode==='new'?"Bu bo'limdagi barcha savollarni ishlab bo'ldingiz.":"Bu mavzuda hali savol yo'q. Pastdan o'zingiz qo'shing.";
@@ -545,7 +756,7 @@ function render(){
   const g=prog[cur.id]||{b:0,s:0};
   const dots=[0,1,2,3].map(i=>`<i class="${i<g.b?'f':''}"></i>`).join('');
   $('qb').innerHTML=`<div class="ch"><span class="ic">${svgI(subj)}</span><span><span class="nt">${esc(COURSES[cur.c].name)}</span><br><b class="nt">${esc(TOP()[cur.t]||'')}</b>${cur.id.startsWith('c')?" · o'z savolingiz":''}</span><span class="dots" title="Daraja">${dots}</span></div><div class="qb">
-  <p class="q nt">${esc(cur.q)}</p>
+  <p class="q nt">${esc(cur.q)}</p>${media(cur)}
   ${cur.a===-1?`<form id="wf" class="wf" autocomplete="off"><label for="wi" class="wl">Javobingizni yozing</label><div class="wr"><input id="wi" ${answered?'disabled':''} spellcheck="false" placeholder="Javobni shu yerga yozing"><button class="btn" type="submit" ${answered?'disabled':''}>Tekshirish</button></div></form>`:`<div class="opts">${cur.o.map((o,i)=>`<button class="op" data-i="${i}"><span class="lz">${'ABCD'[i]}</span><span class="nt">${esc(o)}</span></button>`).join('')}</div>`}
   <div id="fbx"></div>
   <div class="row"><span class="sess">Bu safar: ${sess.r} / ${sess.n} to'g'ri</span><span class="keys">${cur.a===-1?'Yozib, Enter bosing':'Klaviatura: A–D yoki 1–4, keyin Enter'}</span><button class="btn" id="nx">${answered?'Keyingi savol →':"O'tkazib yuborish"}</button></div></div>`;
@@ -554,7 +765,7 @@ function answer(i){
   if(answered||!cur||cur.a===-1)return;answered=true;
   const ok=i===cur.a,g=prog[cur.id]||{b:0,s:0,w:0};
   g.s=(g.s||0)+1;if(ok)g.b=Math.min((g.b||0)+1,4);else{g.b=0;g.w=(g.w||0)+1}
-  prog[cur.id]=g;const pts=ok?award(cur.id):0;save();sess.n++;if(ok)sess.r++;
+  prog[cur.id]=g;const pid=gAid(cur),pts=ok&&pid?award(pid):0;save();sess.n++;if(ok)sess.r++;
   last=cur.id;render();
   document.querySelectorAll('.op').forEach(b=>{b.disabled=true;const j=+b.dataset.i;if(j===cur.a)b.classList.add('ok');else if(j===i)b.classList.add('bad')});
   $('fbx').innerHTML=`<div class="fb ${ok?'':'no'}"><b>${ok?"To'g'ri!"+(pts?' +'+pts+' ball':''):"Noto'g'ri. To'g'ri javob: "+'ABCD'[cur.a]}</b>${exE(cur)?'<span class="nt xpl">'+esc(exE(cur))+'</span>':''}</div>`;
@@ -597,7 +808,7 @@ function exSetup(){
 function exStart(){
   exCfg.n=+$('exN').value;exCfg.min=+$('exM').value;
   const p=exPool().slice();for(let i=p.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[p[i],p[j]]=[p[j],p[i]]}
-  const qs=p.slice(0,exCfg.n),t0=Date.now();
+  const qs=p.slice(0,exCfg.n).map(inst).filter(Boolean),t0=Date.now();
   EX={qs,ans:qs.map(()=>-1),i:0,t0,end:t0+exCfg.min*6e4,c:course(),tp:topic,done:false};
   EX.tm=setInterval(exTick,1000);exDraw();$('qb').scrollIntoView({behavior:'smooth',block:'start'});
 }
@@ -609,7 +820,7 @@ function exTick(){
 function exDraw(){
   const q=EX.qs[EX.i],n=EX.qs.length,a=EX.ans[EX.i],dn=EX.ans.filter(x=>x>=0).length;
   $('qb').innerHTML=exHead(`<b>Savol ${EX.i+1} / ${n}</b>`,TOP()[q.t]||'')+`<span class="tmr nt" id="exT" title="Qolgan vaqt">${mmss((EX.end-Date.now())/1000)}</span></div><div class="qb">
-  <p class="q nt">${esc(q.q)}</p>
+  <p class="q nt">${esc(q.q)}</p>${media(q)}
   <div class="opts">${q.o.map((o,i)=>`<button class="op${i===a?' sel':''}" type="button" data-xo="${i}" aria-pressed="${i===a}"><span class="lz">${'ABCD'[i]}</span><span class="nt">${esc(o)}</span></button>`).join('')}</div>
   <div class="exg" role="group" aria-label="Savollar">${EX.qs.map((_,i)=>`<button type="button" data-xg="${i}" class="${EX.ans[i]>=0?'a':''}${i===EX.i?' c':''}"><span class="nt">${i+1}</span></button>`).join('')}</div>
   <div class="row"><span class="sess">Javob berilgan: ${dn} / ${n}</span><span class="keys">A–D yoki 1–4, ← → bilan savollar orasida</span><span class="ctl"><button class="btn g" type="button" data-xa="prev" ${EX.i?'':'disabled'}>← Oldingi</button><button class="btn g" type="button" data-xa="next" ${EX.i<n-1?'':'disabled'}>Keyingi →</button><button class="btn" type="button" data-xa="fin">Yakunlash</button></span></div></div>`;
@@ -624,7 +835,7 @@ function exFinish(auto){
   let r=0,pts=0;
   EX.qs.forEach((q,i)=>{const a=EX.ans[i];if(a<0)return;const ok=a===q.a;if(ok)r++;
     const g=prog[q.id]||{b:0,s:0,w:0};g.s=(g.s||0)+1;if(ok)g.b=Math.min((g.b||0)+1,4);else{g.b=0;g.w=(g.w||0)+1}
-    prog[q.id]=g;if(ok)pts+=award(q.id)});
+    prog[q.id]=g;const pid=gAid(q);if(ok&&pid)pts+=award(pid)});
   EX.r=r;EX.pts=pts;
   exh.unshift({d:Date.now(),c:EX.c,t:EX.tp,n:EX.qs.length,r,sec:EX.sec});exh=exh.slice(0,20);
   save();push();stats();exRes();$('qb').scrollIntoView({behavior:'smooth',block:'start'});
@@ -638,7 +849,7 @@ function exRes(){
   <div class="exr"><div class="big"><b>${p}%</b><span>${EX.r} / ${n} to'g'ri</span></div>
   <div class="nums"><span>Sarflangan vaqt: <b class="nt">${mmss(EX.sec)}</b></span><span>Ball: <b>+${EX.pts}</b></span><span class="x">Javobsiz: <b>${left}</b></span></div></div>
   <div class="exg" role="group" aria-label="Savollar">${EX.qs.map((q,i)=>`<button type="button" data-xg="${i}" class="${EX.ans[i]===q.a?'ok':'no'}"><span class="nt">${i+1}</span></button>`).join('')}</div>
-  ${wr.length?`<h3 class="exh3">Xatolar tahlili: ${wr.length}</h3>`+wr.map(([q,a,i])=>`<div class="xrev" id="xr${i}"><p class="q2 nt">${i+1}. ${esc(q.q)}</p><p>Sizning javobingiz: <b class="nt">${a<0?'—':opt(q,a)}</b><br>To'g'ri javob: <b class="nt" style="color:var(--ok)">${opt(q,q.a)}</b></p>${exE(q)?`<p class="note nt">${esc(exE(q))}</p>`:''}</div>`).join(''):`<p class="msg">Hamma savolga to'g'ri javob berdingiz. Ajoyib!</p>`}
+  ${wr.length?`<h3 class="exh3">Xatolar tahlili: ${wr.length}</h3>`+wr.map(([q,a,i])=>`<div class="xrev" id="xr${i}"><p class="q2 nt">${i+1}. ${esc(q.q)}</p>${media(q)}<p>Sizning javobingiz: <b class="nt">${a<0?'—':opt(q,a)}</b><br>To'g'ri javob: <b class="nt" style="color:var(--ok)">${opt(q,q.a)}</b></p>${exE(q)?`<p class="note nt">${esc(exE(q))}</p>`:''}</div>`).join(''):`<p class="msg">Hamma savolga to'g'ri javob berdingiz. Ajoyib!</p>`}
   <div class="row"><span></span><span class="ctl"><button class="btn g" type="button" data-xa="back">Mashqqa qaytish</button><button class="btn" type="button" data-xa="again">Yana imtihon</button></span></div></div>`;
 }
 addEventListener('beforeunload',e=>{if(exRun()){e.preventDefault();e.returnValue=''}});
@@ -717,7 +928,7 @@ function applyMode(){document.documentElement.dataset.mode=dm;$('modeBtn').inner
 $('modeBtn').addEventListener('click',()=>{dm=dm==='dark'?'light':'dark';try{localStorage.setItem('bio_mode',dm)}catch(e){};applyMode()});
 applyMode();
 $('qb').innerHTML='<div class="empty">Savollar yuklanmoqda…</div>';
-const bankP=Promise.all(Object.keys(COURSES).map(c=>Promise.resolve(window.__DATA[c]||[]).then(rows=>rows.forEach(([id,t,q,o,a,e])=>BANK.push({id,c,t,q,o,a,e})))));
+const bankP=Promise.all(Object.keys(COURSES).map(c=>Promise.resolve(window.__DATA[c]||[]).then(rows=>rows.forEach(([id,t,q,o,a,e])=>BANK.push({id,c,t,q,o,a,e}))))).then(addGen);
 
 /* ---------- Firebase: kirish, bulutga saqlash, o'qituvchi paneli ---------- */
 const TEACHER='ustoz@talaba.testmashqi.app';
@@ -890,10 +1101,11 @@ function rebuildBank(){
   const at=new Map(BANK.map((q,i)=>[q.id,i])),hide=new Set();
   for(const id in OVR){
     const v=OVR[id];if(v.yashirin){hide.add(id);continue}
-    const q={id,c:v.c,t:v.t,q:v.q,o:v.o,a:v.a,e:v.e||''};
+    const q={id,c:v.c,t:v.t,q:v.q,o:v.o,a:v.a,e:v.e||'',img:v.img||''};
     if(at.has(id))BANK[at.get(id)]=q;else BANK.push(q);
   }
   if(hide.size){const keep=BANK.filter(q=>!hide.has(q.id));BANK.length=0;keep.forEach(q=>BANK.push(q))}
+  addGen();
 }
 async function loadOvr(){
   try{const qs=await db.collection('savollar').get();OVR={};qs.forEach(d=>{OVR[d.id]=d.data()})}
@@ -916,8 +1128,8 @@ function qeTopics(){
 }
 function qeAll(){
   const c=qeCourse(),seen=new Set(),out=[];
-  (window.__DATA[c]||[]).forEach(([id,t,q,o,a,e])=>{seen.add(id);const v=OVR[id];out.push(v&&!v.yashirin?{id,c,t:v.t,q:v.q,o:v.o,a:v.a,e:v.e||'',st:'ed'}:{id,c,t,q,o,a,e:e||'',st:v?'hid':''})});
-  for(const id in OVR){const v=OVR[id];if(!seen.has(id)&&v.c===c)out.push({id,c,t:v.t,q:v.q,o:v.o,a:v.a,e:v.e||'',st:'new'})}
+  (window.__DATA[c]||[]).forEach(([id,t,q,o,a,e])=>{seen.add(id);const v=OVR[id];out.push(v&&!v.yashirin?{id,c,t:v.t,q:v.q,o:v.o,a:v.a,e:v.e||'',img:v.img||'',st:'ed'}:{id,c,t,q,o,a,e:e||'',st:v?'hid':''})});
+  for(const id in OVR){const v=OVR[id];if(!seen.has(id)&&v.c===c)out.push({id,c,t:v.t,q:v.q,o:v.o,a:v.a,e:v.e||'',img:v.img||'',st:'new'})}
   return out;
 }
 function qeList(){
@@ -926,17 +1138,17 @@ function qeList(){
   const L=all.slice(0,40);
   $('qInfo').textContent=all.length+' ta savol'+(all.length>40?" (birinchi 40 tasi ko'rsatilmoqda, aniqroq qidiring)":'');
   $('qList').innerHTML=L.map(q=>{
-    const tag=q.st==='new'?'<span class="tag">yangi</span>':q.st==='ed'?'<span class="tag">tahrirlangan</span>':q.st==='hid'?'<span class="tag h">yashirilgan</span>':'';
+    const tag=q.st==='new'?'<span class="tag">yangi</span>':q.st==='ed'?'<span class="tag">tahrirlangan</span>':q.st==='hid'?'<span class="tag h">yashirilgan</span>':'';const itag=okImg(q.img)?'<span class="tag">rasm</span>':'';
     let ans=q.a===-1?'Yozma javob: '+q.o.join(' / '):q.o.map((o,i)=>(i===q.a?'✓ ':'')+'ABCD'[i]+') '+o).join('   ');
     if(ans.length>220)ans=ans.slice(0,220)+'…';
     const qt=String(q.q).length>260?String(q.q).slice(0,260)+'…':q.q;
     const b2=q.st==='new'?`<button class="btn g s" type="button" data-qd="${esc(q.id)}">O'chirish</button>`:q.st===''?`<button class="btn g s" type="button" data-qh="${esc(q.id)}">Yashirish</button>`:`<button class="btn g s" type="button" data-qr="${esc(q.id)}">Asl holiga qaytarish</button>`;
-    return `<div class="qi"><p><span class="nt">${esc(qt)}</span>${tag}<br><small class="nt">${esc(T[q.t]||'')} · ${esc(ans)}</small></p><div class="acts">${q.st==='hid'?'':`<button class="btn g s" type="button" data-qe="${esc(q.id)}">Tahrirlash</button>`}${b2}</div></div>`;
+    return `<div class="qi"><p><span class="nt">${esc(qt)}</span>${tag}${itag}<br><small class="nt">${esc(T[q.t]||'')} · ${esc(ans)}</small></p><div class="acts">${q.st==='hid'?'':`<button class="btn g s" type="button" data-qe="${esc(q.id)}">Tahrirlash</button>`}${b2}</div></div>`;
   }).join('')||'<p class="empty">Savol topilmadi.</p>';
 }
 function qeKind(){const w=$('qfK').value==='w';$('qfMcq').hidden=w;$('qfW').hidden=!w}
 function qeOpen(q){
-  qeEdit=q?q.id:null;$('qFT').textContent=q?'Savolni tahrirlash':'Yangi savol';$('qfErr').textContent='';
+  qeEdit=q?q.id:null;qeImg=q&&okImg(q.img)?q.img:'';qeImgShow();$('qFT').textContent=q?'Savolni tahrirlash':'Yangi savol';$('qfErr').textContent='';
   const te=Object.keys(COURSES[qeCourse()].topics);
   $('qfT').value=q?String(q.t):($('qTop').value!=='0'?$('qTop').value:te[0]);
   const w=!!q&&q.a===-1;$('qfK').value=w?'w':'mcq';qeKind();
@@ -951,6 +1163,20 @@ $('qTop').addEventListener('change',qeList);
 $('qS').addEventListener('input',qeList);
 $('qNew').addEventListener('click',()=>qeOpen(null));
 $('qfK').addEventListener('change',qeKind);
+let qeImg='';
+function qeImgShow(){$('qfIp').hidden=!qeImg;if(qeImg)$('qfIm').src=qeImg;else $('qfIm').removeAttribute('src');$('qfI').value=''}
+$('qfI').addEventListener('change',async()=>{
+  const fl=$('qfI').files[0];if(!fl)return;$('qfErr').textContent='';
+  try{
+    const bm=await createImageBitmap(fl),k=Math.min(1,900/bm.width,900/bm.height),cv=document.createElement('canvas');
+    cv.width=Math.max(1,Math.round(bm.width*k));cv.height=Math.max(1,Math.round(bm.height*k));
+    const cx=cv.getContext('2d');cx.fillStyle='#fff';cx.fillRect(0,0,cv.width,cv.height);cx.drawImage(bm,0,0,cv.width,cv.height);
+    let u='';for(const ql of [.85,.72,.6,.45]){u=cv.toDataURL('image/webp',ql);if(!u.startsWith('data:image/webp'))u=cv.toDataURL('image/jpeg',ql);if(u.length<300000)break}
+    if(u.length>=300000){$('qfErr').textContent='Rasm juda katta. Kichikroq rasm tanlang.';$('qfI').value='';return}
+    qeImg=u;qeImgShow();
+  }catch(err){$('qfErr').textContent="Rasmni o'qib bo'lmadi.";$('qfI').value=''}
+});
+$('qfIx').addEventListener('click',()=>{qeImg='';qeImgShow()});
 $('qfX').addEventListener('click',()=>{$('qForm').hidden=true});
 $('qForm').addEventListener('submit',async e=>{
   e.preventDefault();$('qfErr').textContent='';
@@ -959,7 +1185,7 @@ $('qForm').addEventListener('submit',async e=>{
   if(w){o=$('qfW1').value.split('\n').map(s=>s.trim()).filter(Boolean);a=-1;if(!o.length){$('qfErr').textContent="Kamida bitta to'g'ri javob yozing.";return}}
   else{o=['qfA','qfB','qfC','qfD'].map(id=>$(id).value.trim());a=+$('qfR').value;if(o.some(x=>!x)){$('qfErr').textContent="To'rtta variantni ham to'ldiring.";return}}
   const id=qeEdit||('ust-'+Date.now().toString(36));
-  const d={c:qeCourse(),t:+$('qfT').value,q,o,a,e:$('qfE').value.trim(),yashirin:false,yangilangan:firebase.firestore.FieldValue.serverTimestamp()};
+  const d={c:qeCourse(),t:+$('qfT').value,q,o,a,e:$('qfE').value.trim(),img:qeImg,yashirin:false,yangilangan:firebase.firestore.FieldValue.serverTimestamp()};
   try{await db.collection('savollar').doc(id).set(d);OVR[id]=d;rebuildBank();$('qForm').hidden=true;qeList();$('qInfo').textContent='Saqlandi. '+$('qInfo').textContent}
   catch(err){$('qfErr').textContent='Saqlanmadi. '+errMsg(err)}
 });
@@ -968,7 +1194,7 @@ $('qList').addEventListener('click',async e=>{
   const find=id=>qeAll().find(q=>q.id===id);
   try{
     if(b.dataset.qe){qeOpen(find(b.dataset.qe));return}
-    if(b.dataset.qh){const q=find(b.dataset.qh),d={c:q.c,t:q.t,q:q.q,o:q.o,a:q.a,e:q.e||'',yashirin:true,yangilangan:firebase.firestore.FieldValue.serverTimestamp()};await db.collection('savollar').doc(q.id).set(d);OVR[q.id]=d}
+    if(b.dataset.qh){const q=find(b.dataset.qh),d={c:q.c,t:q.t,q:q.q,o:q.o,a:q.a,e:q.e||'',img:q.img||'',yashirin:true,yangilangan:firebase.firestore.FieldValue.serverTimestamp()};await db.collection('savollar').doc(q.id).set(d);OVR[q.id]=d}
     else if(b.dataset.qr||b.dataset.qd){
       const id=b.dataset.qr||b.dataset.qd;
       if(b.dataset.qd&&!confirm("Bu savol butunlay o'chirilsinmi?"))return;
@@ -1147,7 +1373,7 @@ const toNew=s=>s.split(/(\S+@\S+)/).map((p,i)=>i%2?p:p
 /* ---------- ingliz tili ---------- */
 let lang='uz';try{lang=localStorage.getItem('til')==='en'?'en':'uz'}catch(e){}
 const EN_EX={"Fanlar bo'yicha test mashqi": "Subject practice tests", "IGCSE (Pearson Edexcel va Cambridge), AS va A Level (Cambridge). Xato qilgan savolingiz tez-tez qaytadi, bilganingiz kamroq chiqadi.": "IGCSE (Pearson Edexcel and Cambridge), AS and A Level (Cambridge). Questions you get wrong come back often; ones you know appear less.", "Alifboni almashtirish": "Switch alphabet", "Rejimni almashtirish": "Switch theme", "Kitoblar": "Books", "Chiqish": "Log out", "Daraja": "Level", "Kirish turi": "Sign-in type", "Kirish": "Sign in", "Ro'yxatdan o'tish": "Sign up", "Ro'yxatdan haqiqiy Gmail manzilingiz bilan bir marta o'tasiz, keyin har safar shu email bilan kirasiz. Ro'yxatdan o'tgach Gmail'ingizga tasdiqlash xati keladi. Natijalaringiz hisobingizda saqlanadi va o'qituvchingizga ko'rinadi.": "You sign up once with your real Gmail address, then sign in with the same email every time. After signing up you will get a verification email in Gmail. Your results are saved in your account and your teacher can see them.", "Ism va familiya": "First and last name", "Sinf": "Class", "Parol": "Password", "ism@gmail.com": "name@gmail.com", "Parolni unutdingizmi?": "Forgot password?", "Sinfingizni tanlang": "Choose your class", "Natijalar va reyting sinflar bo'yicha ham ko'rsatiladi. Buni bir marta tanlaysiz.": "Results and the leaderboard are also shown by class. You choose this only once.", "Davom etish": "Continue", "Emailingizni tasdiqlang": "Verify your email", "manziliga tasdiqlash xati yuborildi. Gmail'ni oching, xatdagi havolani bosing, keyin shu yerga qaytib «Tasdiqladim» tugmasini bosing.": "— a verification email has been sent to this address. Open Gmail, click the link in the email, then come back here and press «I've verified».", "Xat ko'rinmasa, «Spam» yoki «Promotions» papkasini tekshiring.": "If you can't see the email, check the «Spam» or «Promotions» folder.", "Tasdiqladim": "I've verified", "Xatni qayta yuborish": "Resend email", "Fan": "Subject", "Rejim": "Mode", "Savol turi": "Question type", "Reyting": "Leaderboard", "Har bir to'g'ri javob uchun 10 ball. Bitta savol uchun kuniga faqat bir marta ball beriladi.": "10 points for each correct answer. Points for a question are given only once a day.", "Davr": "Period", "Bugun": "Today", "Shu hafta": "This week", "Shu oy": "This month", "Yangilash": "Refresh", "O'z savolingizni qo'shish": "Add your own question", "O'qituvchi bergan qog'oz yoki o'tgan yillar savollarini shu yerga kiriting. Savol yuqorida tanlangan fanga qo'shiladi va hisobingizda saqlanadi.": "Enter questions from your teacher's worksheets or past papers here. The question is added to the subject selected above and saved in your account.", "Mavzu": "Topic", "Savol": "Question", "To'g'ri javob": "Correct answer", "Izoh (ixtiyoriy)": "Explanation (optional)", "Saqlash": "Save", "O'quvchilar natijalari": "Student results", "«To'g'ri javoblar»: barcha urinishlarda to'g'ri javob berilgan ulush. «O'zlashtirildi»: kursdagi savollarning qanchasini o'quvchi ketma-ket kamida 3 marta to'g'ri topgan.": "«Correct answers»: share of correct answers across all attempts. «Mastered»: how many of the course questions the student answered correctly at least 3 times in a row.", "Ism yoki email bo'yicha qidirish": "Search by name or email", "Qidirish": "Search", "CSV yuklab olish": "Download CSV", "O'quvchi": "Student", "Ishlangan savollar": "Questions done", "To'g'ri javoblar": "Correct answers", "O'zlashtirildi": "Mastered", "o'zlashtirildi": "mastered", "Oxirgi faollik": "Last activity", "Savollarni boshqarish": "Manage questions", "Bu yerda qilgan o'zgarishlaringiz barcha o'quvchilarga ko'rinadi (sahifani qayta ochganda). Asl savolni tahrirlasangiz yoki yashirsangiz, «Asl holiga qaytarish» bilan qaytarib olasiz.": "Changes you make here are visible to all students (after they reload the page). If you edit or hide an original question, you can undo it with «Restore original».", "Savol matni bo'yicha qidirish": "Search question text", "Savol qidirish": "Search questions", "+ Yangi savol": "+ New question", "Yangi savol": "New question", "Savolni tahrirlash": "Edit question", "Turi": "Type", "A–D test": "A–D test", "Yozma javob": "Written answer", "Qabul qilinadigan javoblar (har biri alohida qatorda)": "Accepted answers (one per line)", "Bekor qilish": "Cancel", "← Ro'yxat": "← List", "Kichraytirish": "Zoom out", "Kattalashtirish": "Zoom in", "Sahifa": "Page", "Yopish": "Close", "Cambridge AS va A Level": "Cambridge AS and A Level", "Kitob ochilmoqda…": "Opening the book…", "Kitobni ochib bo'lmadi. Internetni tekshirib, qayta urinib ko'ring.": "Couldn't open the book. Check your internet connection and try again.", "Biologiya": "Biology", "Kimyo": "Chemistry", "Fizika": "Physics", "Informatika (CS)": "Computer Science", "Informatika": "Computer Science", "Matematika": "Mathematics", "savol": "questions", "ishlangan": "done", "o'zlashtirilgan": "mastered", "takrorlash kerak": "to review", "tez orada": "coming soon", "Barcha mavzular": "All topics", "Hammasi": "All", "Aralash": "Mixed", "Xatolar": "Mistakes", "Yangilar": "New", "Hamma tur": "All types", "Yozma": "Written", "Yozma · yo'q": "Written · none", "Takrorlanadigan xato yo'q. Zo'r natija!": "No mistakes to review. Great job!", "Bu bo'limdagi barcha savollarni ishlab bo'ldingiz.": "You've done every question in this section.", "Bu mavzuda hali savol yo'q. Pastdan o'zingiz qo'shing.": "No questions in this topic yet. Add your own below.", "· o'z savolingiz": "· your question", "Javobingizni yozing": "Type your answer", "Javobni shu yerga yozing": "Type the answer here", "Tekshirish": "Check", "Yozib, Enter bosing": "Type it, then press Enter", "Klaviatura: A–D yoki 1–4, keyin Enter": "Keyboard: A–D or 1–4, then Enter", "Keyingi savol →": "Next question →", "O'tkazib yuborish": "Skip", "To'g'ri!": "Correct!", "Noto'g'ri.": "Wrong.", "Siz yozdingiz:": "You wrote:", "Javobim aslida to'g'ri edi": "My answer was actually right", "To'g'ri deb hisoblandi.": "Marked as correct.", "O'chirish": "Delete", "Yashirish": "Hide", "Tahrirlash": "Edit", "Asl holiga qaytarish": "Restore original", "Bu fanda hali o'z savolingiz yo'q.": "You haven't added any questions for this subject yet.", "Savol saqlandi. Endi u mashqda chiqadi.": "Question saved. It will now appear in practice.", "Savollar yuklanmoqda…": "Loading questions…", "Yuklanmoqda…": "Loading…", "Yorug' rejim": "Light mode", "Qorong'i rejim": "Dark mode", "ball": "points", "Reytingni yuklab bo'lmadi. «Yangilash» tugmasini bosing.": "Couldn't load the leaderboard. Press «Refresh».", "Hali hech kim ball to'plamagan.": "Nobody has earned points yet.", "Sizning o'rningiz:": "Your place:", "Bu davrda": "This period you earned", "ball to'pladingiz. Top 3 ga kirish uchun davom eting!": "points. Keep going to reach the top 3!", "Siz bu davrda hali ball to'plamagansiz.": "You haven't earned any points in this period yet.", "Barcha sinflar": "All classes", "Sinfni tanlang": "Choose a class", "Barcha sinflar (ko'p o'qish sarflaydi)": "All classes (uses many reads)", "Barcha fanlar": "All subjects", "Natijalarni ko'rish uchun sinfni tanlang.": "Choose a class to see results.", "ro'yxatdan o'tgan": "registered", "test ishlagan": "took tests", "qator ko'rsatilmoqda": "rows shown", "Hali test ishlamagan": "No tests yet", "Hech narsa topilmadi.": "Nothing found.", "Savol topilmadi.": "No questions found.", "O'qituvchi": "Teacher", "Ism va familiyangizni yozing.": "Enter your first and last name.", "Sinfingizni tanlang.": "Choose your class.", "Ustoz parolini administrator yangilab beradi.": "Teacher passwords are reset by the administrator.", "Avval emailingizni yozing.": "Enter your email first.", "Savol matnini yozing.": "Enter the question text.", "Kamida bitta to'g'ri javob yozing.": "Enter at least one correct answer.", "To'rtta variantni ham to'ldiring.": "Fill in all four options.", "Bu savol butunlay o'chirilsinmi?": "Delete this question permanently?"},EN_PH=[["Bu email bilan allaqachon ro'yxatdan o'tilgan. «Kirish» bo'limidan kiring.", "This email is already registered. Use «Sign in»."], ["Email noto'g'ri yozilgan.", "The email address is not valid."], ["Parol kamida 6 belgidan iborat bo'lsin.", "The password must be at least 6 characters."], ["Email yoki parol noto'g'ri.", "Wrong email or password."], ["Bu email bilan hisob topilmadi. Avval ro'yxatdan o'ting.", "No account with this email. Sign up first."], ["Juda ko'p urinish bo'ldi. Birozdan keyin qayta urinib ko'ring.", "Too many attempts. Try again a bit later."], ["Internet aloqasini tekshiring.", "Check your internet connection."], ["Ruxsat yo'q (Firestore qoidalari).", "Permission denied (Firestore rules)."], ["Faqat haqiqiy Gmail manzili (…@gmail.com) bilan ro'yxatdan o'tish mumkin. «+» belgisi ishlatilmasin.", "You can only sign up with a real Gmail address (…@gmail.com). Don't use the «+» sign."], ["Hali tasdiqlanmagan. Gmail'ga kelgan xatdagi havolani bosing (Spam papkasini ham tekshiring).", "Not verified yet. Click the link in the email sent to your Gmail (check Spam too)."], ["Ma'lumotlarni yuklab bo'lmadi.", "Couldn't load your data."], ["Natijalarni yuklab bo'lmadi.", "Couldn't load the results."], ["Parolni tiklash havolasi ", "A password reset link was sent to "], [" manziliga yuborildi.", "."], ["Xat qayta yuborildi:", "Email sent again:"], ["Xatolik:", "Error:"], ["Bajarilmadi.", "Failed."], ["Saqlanmadi.", "Not saved."], ["Saqlandi.", "Saved."], [" ta savol", " questions"], [" (birinchi 40 tasi ko'rsatilmoqda, aniqroq qidiring)", " (showing the first 40, narrow your search)"], ["Yozma javob: ", "Written answer: "], ["· tez orada", "· coming soon"], ["To'g'ri javob:", "Correct answer:"], ["(yoki:", "(or:"], ["Noto'g'ri.", "Wrong."], ["To'g'ri!", "Correct!"], ["O'tgan kunlar", "Previous days"], ["Yakunlangan haftalar", "Completed weeks"], ["Yakunlangan oylar", "Completed months"], ["Shu hafta:", "This week:"], ["Shu oy:", "This month:"], ["Bugun:", "Today:"]].sort((a,b)=>b[0].length-a[0].length),EN_RX=[["^(\\d+) savol · (\\d+)%$", "$1 questions · $2%"], ["^Barcha mavzular \\((\\d+) ta\\)$", "All topics ($1)"], ["^Bu safar: (\\d+) / (\\d+) to'g'ri$", "This session: $1 / $2 correct"], ["^(\\d+) / (\\d+) javob$", "$1 / $2 answers"], ["^(\\d+) savol$", "$1 questions"], ["^(\\d+)-o'rin$", "#$1"], ["\\+(\\d+) ball", "+$1 points"]].map(([a,b])=>[new RegExp(a),b]);
-Object.assign(EN_EX,{"Telefonga o'rnatish": "Install on phone", "iPhone'ga o'rnatish: Safari'da «Ulashish» tugmasini bosing, keyin «Bosh ekranga qo'shish»ni tanlang.": "To install on iPhone: in Safari tap «Share», then choose «Add to Home Screen».", "Maktab": "School", "Prezident maktabi (Namangan)": "Presidential School (Namangan)", "Barcha maktablar": "All schools", "Butun maktab": "Whole school", "Barcha maktablar (ko'p o'qish sarflaydi)": "All schools (uses many reads)", "⏱ Imtihon": "⏱ Exam", "Imtihon rejimi": "Exam mode", "Imtihon natijasi": "Exam result", "Savollar tasodifiy tanlanadi va javob darhol ko'rsatilmaydi. Vaqt tugasa, imtihon o'zi yakunlanadi. Oxirida natija va xatolar tahlili chiqadi.": "Questions are picked at random and answers are not shown straight away. When time runs out, the exam ends by itself. At the end you see your score and a review of your mistakes.", "Mavzu:": "Topic:", "Savollar soni": "Number of questions", "Vaqt": "Time", "Imtihonni boshlash": "Start exam", "Qolgan vaqt": "Time left", "Savollar": "Questions", "A–D yoki 1–4, ← → bilan savollar orasida": "A–D or 1–4; ← → to move between questions", "← Oldingi": "← Previous", "Keyingi →": "Next →", "Yakunlash": "Finish", "Imtihon hali tugamagan. Chiqsangiz, natija saqlanmaydi. Chiqasizmi?": "The exam is not finished. If you leave, the result will not be saved. Leave?", "Vaqt tugadi, imtihon avtomatik yakunlandi.": "Time is up, the exam was finished automatically.", "Sarflangan vaqt:": "Time used:", "Ball:": "Points:", "Javobsiz:": "Unanswered:", "Sizning javobingiz:": "Your answer:", "Hamma savolga to'g'ri javob berdingiz. Ajoyib!": "You answered every question correctly. Excellent!", "Mashqqa qaytish": "Back to practice", "Yana imtihon": "Another exam", "Bu mavzuda A–D test savollari yo'q. Boshqa mavzuni tanlang.": "This topic has no A–D questions. Choose another topic.", "Mening statistikam": "My statistics", "ishlangan savol": "questions worked", "to'g'ri javoblar": "correct answers", "kun ketma-ket": "day streak", "Ko'rsatkichlar tanlangan fan bo'yicha. Ball va seriya barcha fanlar bo'yicha.": "Figures are for the selected subject. Points and streak cover all subjects.", "So'nggi 14 kun: ball": "Last 14 days: points", "Shu hafta (so'nggi 7 kun):": "This week (last 7 days):", "Ko'proq mashq kerak bo'lgan mavzular": "Topics that need more practice", "Zaif mavzularni aniqlash uchun ko'proq savol ishlang.": "Work more questions so your weak topics can be found.", "Mavzuni bossangiz, shu mavzu bo'yicha mashq boshlanadi.": "Tap a topic to start practising it.", "Mavzular bo'yicha": "By topic", "Ishlangan": "Worked", "Imtihonlar tarixi": "Exam history", "Hali imtihon topshirmagansiz. Yuqoridagi «⏱ Imtihon» rejimini tanlang.": "You have not taken an exam yet. Choose the «⏱ Exam» mode above.", "Qayta urinish": "Try again", "Internet aloqasi yo'q. Ulangandan keyin qayta urinib ko'ring.": "No internet connection. Try again once you are connected."});
+Object.assign(EN_EX,{"📈 Grafikli": "📈 With graphs", "Rasm yoki grafik (ixtiyoriy)": "Image or graph (optional)", "Rasm avtomatik kichraytiriladi. O'zingiz chizgan yoki ruxsat etilgan rasmlardan foydalaning.": "The image is resized automatically. Use images you made yourself or have permission to use.", "Rasmni olib tashlash": "Remove image", "rasm": "image", "Rasm juda katta. Kichikroq rasm tanlang.": "The image is too large. Choose a smaller one.", "Rasmni o'qib bo'lmadi.": "Could not read the image.","Telefonga o'rnatish": "Install on phone", "iPhone'ga o'rnatish: Safari'da «Ulashish» tugmasini bosing, keyin «Bosh ekranga qo'shish»ni tanlang.": "To install on iPhone: in Safari tap «Share», then choose «Add to Home Screen».", "Maktab": "School", "Prezident maktabi (Namangan)": "Presidential School (Namangan)", "Barcha maktablar": "All schools", "Butun maktab": "Whole school", "Barcha maktablar (ko'p o'qish sarflaydi)": "All schools (uses many reads)", "⏱ Imtihon": "⏱ Exam", "Imtihon rejimi": "Exam mode", "Imtihon natijasi": "Exam result", "Savollar tasodifiy tanlanadi va javob darhol ko'rsatilmaydi. Vaqt tugasa, imtihon o'zi yakunlanadi. Oxirida natija va xatolar tahlili chiqadi.": "Questions are picked at random and answers are not shown straight away. When time runs out, the exam ends by itself. At the end you see your score and a review of your mistakes.", "Mavzu:": "Topic:", "Savollar soni": "Number of questions", "Vaqt": "Time", "Imtihonni boshlash": "Start exam", "Qolgan vaqt": "Time left", "Savollar": "Questions", "A–D yoki 1–4, ← → bilan savollar orasida": "A–D or 1–4; ← → to move between questions", "← Oldingi": "← Previous", "Keyingi →": "Next →", "Yakunlash": "Finish", "Imtihon hali tugamagan. Chiqsangiz, natija saqlanmaydi. Chiqasizmi?": "The exam is not finished. If you leave, the result will not be saved. Leave?", "Vaqt tugadi, imtihon avtomatik yakunlandi.": "Time is up, the exam was finished automatically.", "Sarflangan vaqt:": "Time used:", "Ball:": "Points:", "Javobsiz:": "Unanswered:", "Sizning javobingiz:": "Your answer:", "Hamma savolga to'g'ri javob berdingiz. Ajoyib!": "You answered every question correctly. Excellent!", "Mashqqa qaytish": "Back to practice", "Yana imtihon": "Another exam", "Bu mavzuda A–D test savollari yo'q. Boshqa mavzuni tanlang.": "This topic has no A–D questions. Choose another topic.", "Mening statistikam": "My statistics", "ishlangan savol": "questions worked", "to'g'ri javoblar": "correct answers", "kun ketma-ket": "day streak", "Ko'rsatkichlar tanlangan fan bo'yicha. Ball va seriya barcha fanlar bo'yicha.": "Figures are for the selected subject. Points and streak cover all subjects.", "So'nggi 14 kun: ball": "Last 14 days: points", "Shu hafta (so'nggi 7 kun):": "This week (last 7 days):", "Ko'proq mashq kerak bo'lgan mavzular": "Topics that need more practice", "Zaif mavzularni aniqlash uchun ko'proq savol ishlang.": "Work more questions so your weak topics can be found.", "Mavzuni bossangiz, shu mavzu bo'yicha mashq boshlanadi.": "Tap a topic to start practising it.", "Mavzular bo'yicha": "By topic", "Ishlangan": "Worked", "Imtihonlar tarixi": "Exam history", "Hali imtihon topshirmagansiz. Yuqoridagi «⏱ Imtihon» rejimini tanlang.": "You have not taken an exam yet. Choose the «⏱ Exam» mode above.", "Qayta urinish": "Try again", "Internet aloqasi yo'q. Ulangandan keyin qayta urinib ko'ring.": "No internet connection. Try again once you are connected."});
 EN_RX.unshift(...[["^(\\d+) / (\\d+) to'g'ri$", "$1 / $2 correct"], ["^Savol (\\d+) / (\\d+)$", "Question $1 / $2"], ["^Javob berilgan: (\\d+) / (\\d+)$", "Answered: $1 / $2"], ["^Xatolar tahlili: (\\d+)$", "Review of mistakes: $1"], ["^Tanlanadigan savollar: (\\d+) ta$", "Questions to choose from: $1"], ["^(\\d+) daqiqa$", "$1 minutes"], ["^(\\d+) ta savol$", "$1 questions"], ["^Oxirgi natija: (\\d+) / (\\d+)$", "Last result: $1 / $2"], ["^(\\d+) ta savolga javob berilmagan\\. Imtihon yakunlansinmi\\?$", "$1 questions are unanswered. Finish the exam?"], ["^So'nggi 14 kunda jami (\\d+) ball$", "$1 points in total over the last 14 days"]].map(([a,b])=>[new RegExp(a),b]));
 const MON=['yanvar','fevral','mart','aprel','may','iyun','iyul','avgust','sentabr','oktabr','noyabr','dekabr'],MEN=['January','February','March','April','May','June','July','August','September','October','November','December'];
 const monRx=new RegExp('(\\d+)[- ]('+MON.join('|')+')\\b|\\b('+MON.join('|')+')( \\d{4})','gi');
