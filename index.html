@@ -345,6 +345,13 @@ const all=()=>BANK.concat(custom).filter(q=>q.c===course());
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let topic=0,qtype='all',mode='mix',cur=null,last=null,answered=false,sess={r:0,n:0};
 const $=id=>document.getElementById(id);
+let EN_E=null,enLd=false;
+const exE=q=>document.documentElement.lang==='en'&&EN_E&&!/^c/.test(q.id)&&!OVR_has(q.id)&&EN_E[q.id]||q.e;
+function OVR_has(id){try{return typeof OVR!=='undefined'&&!!OVR[id]}catch(e){return false}}
+function refX(){const x=document.querySelector('#fbx .xpl');if(x&&cur)x.textContent=exE(cur)}
+function loadEnE(){if(enLd||document.documentElement.lang!=='en')return;enLd=true;
+  fetch('izoh-en.json').then(r=>r.ok?r.json():Promise.reject(r.status)).then(j=>{EN_E=j;refX()}).catch(e=>{enLd=false;console.error('izoh-en',e)})}
+new MutationObserver(loadEnE).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
 const TOP=()=>COURSES[course()].topics;
 
 const ICON={bio:'<path d="M12 21c-5-3-8-7-8-12a8 8 0 0 1 16 0c0 5-3 9-8 12z"/><path d="M12 21V9M12 13l-3-3M12 16l3-3"/>',chem:'<path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3"/><path d="M7.5 15h9"/>',phys:'<circle cx="12" cy="12" r="2"/><ellipse cx="12" cy="12" rx="9" ry="3.5"/><ellipse cx="12" cy="12" rx="9" ry="3.5" transform="rotate(60 12 12)"/><ellipse cx="12" cy="12" rx="9" ry="3.5" transform="rotate(120 12 12)"/>',cs:'<rect x="6" y="6" width="12" height="12" rx="2"/><rect x="9.5" y="9.5" width="5" height="5"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/>',math:'<path d="M17 5H7l5 7-5 7h10"/>'};
@@ -406,7 +413,7 @@ function answer(i){
   prog[cur.id]=g;const pts=ok?award(cur.id):0;save();sess.n++;if(ok)sess.r++;
   last=cur.id;render();
   document.querySelectorAll('.op').forEach(b=>{b.disabled=true;const j=+b.dataset.i;if(j===cur.a)b.classList.add('ok');else if(j===i)b.classList.add('bad')});
-  $('fbx').innerHTML=`<div class="fb ${ok?'':'no'}"><b>${ok?"To'g'ri!"+(pts?' +'+pts+' ball':''):"Noto'g'ri. To'g'ri javob: "+'ABCD'[cur.a]}</b>${cur.e?'<span class="nt">'+esc(cur.e)+'</span>':''}</div>`;
+  $('fbx').innerHTML=`<div class="fb ${ok?'':'no'}"><b>${ok?"To'g'ri!"+(pts?' +'+pts+' ball':''):"Noto'g'ri. To'g'ri javob: "+'ABCD'[cur.a]}</b>${exE(cur)?'<span class="nt xpl">'+esc(exE(cur))+'</span>':''}</div>`;
   stats();$('nx').focus();
 }
 const norm=s=>String(s).toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[−–]/g,'-').replace(/>=/g,'≥').replace(/<=/g,'≤').replace(/(^|[\s(,=<>≤≥])-(?=\d)/g,'$1~').replace(/[‐-―\-_/]/g,' ').replace(/[^a-z0-9.+ <>=≤≥~]/g,'').replace(/~/g,'-').replace(/\s+/g,' ').replace(/\.$/,'').trim().replace(/^(the|a|an) /,'');
@@ -414,7 +421,7 @@ function score(ok){const g=prog[cur.id]||{b:0,s:0,w:0};g.s=(g.s||0)+1;if(ok)g.b=
 function answerW(txt){
   if(answered||!cur||!txt.trim())return;answered=true;
   const sq=s=>norm(s).replace(/ /g,'');const ok=cur.o.some(a=>norm(a)?(norm(a)===norm(txt)||sq(a)===sq(txt)):a.trim()===txt.trim());score(ok);const pts=ok?award(cur.id):0;render();$('wi').value=txt;
-  $('fbx').innerHTML=`<div class="fb ${ok?'':'no'}"><b>${ok?"To'g'ri!"+(pts?' +'+pts+' ball':''):"Noto'g'ri."}</b>${ok?'':`Siz yozdingiz: <i class="nt">${esc(txt)}</i>. `}To'g'ri javob: <b class="nt" style="display:inline;color:inherit">${esc(cur.o[0])}</b>${cur.o.length>1?` (yoki: <span class="nt">${cur.o.slice(1).map(esc).join(', ')}</span>)`:''}.<br>${cur.e?'<span class="nt">'+esc(cur.e)+'</span>':''}${ok?'':`<div style="margin-top:10px"><button class="btn g" id="fix" type="button">Javobim aslida to'g'ri edi</button></div>`}</div>`;
+  $('fbx').innerHTML=`<div class="fb ${ok?'':'no'}"><b>${ok?"To'g'ri!"+(pts?' +'+pts+' ball':''):"Noto'g'ri."}</b>${ok?'':`Siz yozdingiz: <i class="nt">${esc(txt)}</i>. `}To'g'ri javob: <b class="nt" style="display:inline;color:inherit">${esc(cur.o[0])}</b>${cur.o.length>1?` (yoki: <span class="nt">${cur.o.slice(1).map(esc).join(', ')}</span>)`:''}.<br>${exE(cur)?'<span class="nt xpl">'+esc(exE(cur))+'</span>':''}${ok?'':`<div style="margin-top:10px"><button class="btn g" id="fix" type="button">Javobim aslida to'g'ri edi</button></div>`}</div>`;
   stats();$('nx').focus();
 }
 function refresh(){topic=0;chips();stats();mine();save();next()}
@@ -888,7 +895,7 @@ function abLabel(){
   $('lnBtn').innerHTML=lang==='en'?'<b class="nt">UZ</b><span class="nt">O\'zbekcha</span>':'<b class="nt">EN</b><span class="nt">English</span>';
   $('lnBtn').title=lang==='en'?"O'zbek tiliga o'tish":'Switch to English';
 }
-$('lnBtn').addEventListener('click',()=>{lang=lang==='en'?'uz':'en';try{localStorage.setItem('til',lang)}catch(e){};abLabel();abWalk(document.body)});
+$('lnBtn').addEventListener('click',()=>{lang=lang==='en'?'uz':'en';try{localStorage.setItem('til',lang)}catch(e){};abLabel();abWalk(document.body);refX()});
 $('abBtn').addEventListener('click',()=>{abNew=!abNew;try{localStorage.setItem('alifbo',abNew?'yangi':'joriy')}catch(e){};abLabel();abWalk(document.body)});
 new MutationObserver(ms=>{for(const m of ms){
   if(m.type==='characterData')abText(m.target);
