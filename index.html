@@ -1547,21 +1547,24 @@ $('tSinf').innerHTML=multi()?'<option value="">Sinfni tanlang</option>'+MAKTAB.m
 const tSel=()=>{const v=$('tSinf').value;if(!v||v==='*')return{all:v==='*'};const i=v.indexOf('|');return{m:v.slice(0,i),s:v.slice(i+1)==='*'?'':v.slice(i+1)}};
 
 $('tFan').innerHTML='<option value="">Barcha fanlar</option>'+SUBJ.map(([k,v])=>`<option value="${esc(v)}">${esc(v)}</option>`).join('');
+let tSeq=0;
 async function loadT(){
-  const sv=$('tSinf').value;$('tMsg').textContent='';TR=[];TU=[];THW=[];
+  const my=++tSeq,sv=$('tSinf').value;$('tMsg').textContent='';TR=[];TU=[];THW=[];
   if(!sv){$('tBody').innerHTML='<tr><td colspan="6" class="empty">Natijalarni ko\'rish uchun sinfni tanlang.</td></tr>';$('tSum').innerHTML='';drawAn();drawTHw();return}
   $('tBody').innerHTML='<tr><td colspan="6" class="empty">Yuklanmoqda…</td></tr>';
   try{
     const ts=tSel(),U=db.collection('users');
     const qq=ts.all||(ts.m==='pm'&&!ts.s)?U:ts.m==='pm'?U.where('sinf','==',ts.s):ts.s?U.where('maktab','==',ts.m).where('sinf','==',ts.s):U.where('maktab','==',ts.m);
-    const qs=await qq.get();
-    qs.forEach(doc=>{
+    const qs=await qq.get();if(my!==tSeq)return;
+    const R=[],UU=[],seen=new Set();
+    qs.forEach(doc=>{if(seen.has(doc.id))return;seen.add(doc.id);
       const u=doc.data(),f=u.fanlar||{},t=u.yangilangan&&u.yangilangan.toDate?u.yangilangan.toDate():null,base={ism:u.ism||'',email:u.email||'',sinf:u.sinf||'',maktab:u.maktab||'pm',t};
-      TU.push({ism:u.ism||'',email:u.email||'',sinf:u.sinf||'',maktab:u.maktab||'pm',vaz:jp(u.vaz,{}),prog:jp(u.prog,{})});
-      const ks=Object.keys(f);if(!ks.length)TR.push(Object.assign({none:1},base));
-      ks.forEach(c=>TR.push(Object.assign({},f[c],base)));
+      UU.push({ism:u.ism||'',email:u.email||'',sinf:u.sinf||'',maktab:u.maktab||'pm',vaz:jp(u.vaz,{}),prog:jp(u.prog,{})});
+      const ks=Object.keys(f);if(!ks.length)R.push(Object.assign({none:1},base));
+      ks.forEach(c=>R.push(Object.assign({},f[c],base)));
     });
-  }catch(err){$('tMsg').textContent="Natijalarni yuklab bo'lmadi. "+errMsg(err)}
+    TR=R;TU=UU;
+  }catch(err){if(my!==tSeq)return;$('tMsg').textContent="Natijalarni yuklab bo'lmadi. "+errMsg(err)}
   drawT();drawAn();loadTHw();
 }
 function drawT(){
