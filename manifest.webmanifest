@@ -1,6 +1,6 @@
 {
- "name": "STEAM fanlari: test mashqi",
- "short_name": "STEAM testlar",
+ "name": "Steamly: STEAM fanlari bo'yicha test mashqi",
+ "short_name": "Steamly",
  "description": "IGCSE, AS va A Level fanlari bo'yicha test mashqi",
  "lang": "uz",
  "start_url": "./",
