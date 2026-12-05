@@ -203,6 +203,18 @@ body.wait #authForm,body:not(.wait) #aWait,body.wait #vBox,body:not(.verify) #vB
 .ms .tw td:first-child{min-width:220px}
 @media(max-width:600px){.kp{grid-template-columns:repeat(2,minmax(0,1fr))}.bx span:nth-child(even){visibility:hidden}.ex-set{grid-template-columns:minmax(0,1fr)}}
 #inst[hidden],#iosTip[hidden]{display:none}
+.games{display:grid;gap:16px;margin:16px 0}
+.games>.acard{margin:0}
+@media(min-width:760px){.games{grid-template-columns:1fr 1fr;align-items:stretch}}
+.games h2{display:flex;align-items:center;gap:10px}
+.gi{display:inline-grid;place-items:center;width:40px;height:40px;border-radius:12px;background:var(--accs);font-size:22px;flex:none}
+#lvJErr:empty,#duErr:empty{display:none}
+#lvJ input{font:700 20px/1 Inter,sans-serif;letter-spacing:.2em;text-align:center;max-width:180px}
+.sinr .pod{margin-top:8px}.sinr .pt span{font-weight:400;color:var(--mut);font-size:13px}
+.foot{max-width:980px;margin:0 auto;padding:6px max(4vw,16px) 40px;text-align:center;color:var(--mut);font-size:13px;line-height:1.6}
+body.out .foot,body.t .foot,body.rep .foot{display:none}
+@media print{.foot,.games{display:none!important}}
+
 .fc{border:2px dashed color-mix(in srgb,var(--acc) 45%,var(--line));border-radius:20px;padding:18px 20px;cursor:pointer;background:var(--paper);transition:border-color .2s}
 .fc:hover{border-color:var(--acc)}.fc.fl{cursor:default;border-style:solid}
 .fct{display:inline-block;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--acc);margin-bottom:6px}
@@ -449,8 +461,9 @@ body.out .wrap{margin-top:-58px}
     <div id="qb"></div>
   </section>
 
+  <div class="games">
   <section class="acard wide" id="lvBox">
-    <h2>🎮 Jonli o'yin</h2>
+    <h2><span class="gi" aria-hidden="true">🎮</span>Jonli o'yin</h2>
     <p class="note">O'qituvchi darsda jonli o'yin boshlasa, ekrandagi 6 xonali kodni shu yerga kiriting.</p>
     <form id="lvJ" class="tbar" autocomplete="off"><input id="lvK" inputmode="numeric" maxlength="6" placeholder="Kod" aria-label="O'yin kodi"><button class="btn" type="submit">Qo'shilish</button></form>
     <div class="err" id="lvJErr"></div>
@@ -463,12 +476,13 @@ body.out .wrap{margin-top:-58px}
   </section>
 
   <section class="acard wide" id="duBox">
-    <h2>⚔️ Bellashuv</h2>
+    <h2><span class="gi" aria-hidden="true">⚔️</span>Bellashuv</h2>
     <p class="note">Sinfdoshingizni bellashuvga chaqiring: ikkalangiz yuqorida tanlangan fan bo'yicha bir xil 5 ta savolni 3 daqiqada ishlaysiz. Ko'proq to'g'ri javob bergan (teng bo'lsa, tezroq ishlagan) g'olib 30 ball oladi.</p>
     <div class="tbar"><select id="duOpp" aria-label="Raqib"><option value="">Yuklanmoqda…</option></select><button class="btn" id="duGo" type="button">Chaqirish</button></div>
     <div class="err" id="duErr"></div>
     <div id="duL"></div>
   </section>
+  </div>
 
   <section class="acard wide rank" id="rank">
     <h2>Reyting</h2>
@@ -506,6 +520,7 @@ body.out .wrap{margin-top:-58px}
   </details>
 
 </main>
+<footer class="foot" id="foot"><span class="nt">STEAM testlar</span> · <span>Namangan</span> · <span>Xato topsangiz, o'qituvchingizga ayting.</span></footer>
 <div id="live" class="live" hidden role="dialog" aria-modal="true" aria-label="Jonli o'yin"></div>
 <dialog id="certD" class="certd"><img id="certI" alt="Sertifikat"><div class="row"><button class="btn g" type="button" id="certX">Yopish</button><span class="ctl"><button class="btn g" type="button" id="certP">🖨 Chop etish</button><a class="btn" id="certA" download="sertifikat.png" href="#">Yuklab olish</a></span></div></dialog>
 <main class="wrap" id="repBox"><section class="acard wide repc" id="repB"><p class="empty">Yuklanmoqda…</p></section></main>
@@ -1595,7 +1610,7 @@ const pcT=v=>`<span class="pct ${v>=80?'hi':v>=50?'mid':'lo'}">${v}%</span>`;
 const hwPool=v=>BANK.filter(q=>q.c===v.c&&(!v.t||q.t===v.t)&&q.a!==-1&&!q.gen&&q.o&&q.o.length===4);
 async function loadHw(){
   if(!me||isT(me)||!sinf)return;
-  try{const qs=await db.collection('vazifalar').where('maktab','==',maktab).where('sinf','==',sinf).get();VZ=[];qs.forEach(d=>VZ.push(Object.assign({id:d.id},d.data())))}
+  try{const qs=await db.collection('vazifalar').where('maktab','==',maktab).where('sinf','==',sinf).get(),A=[];qs.forEach(d=>A.push(Object.assign({id:d.id},d.data())));VZ=A}
   catch(e){console.error('Vazifalar yuklanmadi',e)}
   drawHw();
 }
@@ -1700,9 +1715,10 @@ function hwInit(){
 }
 function hwTop(){const T=COURSES[$('hwC').value].topics;$('hwT').innerHTML='<option value="0">Barcha mavzular</option>'+Object.entries(T).map(([k,v])=>`<option class="nt" value="${k}">${esc(v)}</option>`).join('')}
 $('hwC').addEventListener('change',hwTop);
+let thSeq=0;
 async function loadTHw(){
-  const ts=tSel();THW=[];$('hwErr').textContent='';
-  if(ts.s){try{const qs=await db.collection('vazifalar').where('maktab','==',ts.m).where('sinf','==',ts.s).get();qs.forEach(d=>THW.push(Object.assign({id:d.id},d.data())))}catch(e){$('hwErr').textContent="Vazifalarni yuklab bo'lmadi. "+errMsg(e)}}
+  const my=++thSeq,ts=tSel();THW=[];$('hwErr').textContent='';
+  if(ts.s){try{const qs=await db.collection('vazifalar').where('maktab','==',ts.m).where('sinf','==',ts.s).get();if(my!==thSeq)return;const A=[];qs.forEach(d=>A.push(Object.assign({id:d.id},d.data())));THW=A}catch(e){$('hwErr').textContent="Vazifalarni yuklab bo'lmadi. "+errMsg(e)}}
   drawTHw();
 }
 function drawTHw(){
@@ -1803,7 +1819,7 @@ function drawSin(){
   const el=$('sinR');if(!el)return;if(!SINC){el.innerHTML='';return}
   const wk=weekKey(),pw=prevKeys('hafta',1)[0],cls=mkOf(SINC.m).sinflar,row=(c,k)=>{const x=SINC.o[c]||{},b=(x.hafta||{})[k]||0,f=(x.faol||{})[k]||0;return{c,b,f,av:f?Math.round(b/f):0}};
   const L=cls.map(c=>row(c,wk)).filter(x=>x.b>0).sort((a,b)=>b.av-a.av||b.b-a.b),P=cls.map(c=>row(c,pw)).filter(x=>x.av>0).sort((a,b)=>b.av-a.av)[0],my=me&&!isT(me)?sinf:'';
-  el.innerHTML=`<div class="hist"><h3>🏫 <span>Sinflar musobaqasi</span> · <span>Shu hafta</span></h3><p class="note" style="margin:0 0 6px">Sinfdagi faol o'quvchilarning o'rtacha bali bo'yicha. Har bir to'g'ri javobingiz sinfingizga ham ball qo'shadi.</p>${L.length?'':`<p class="note" style="margin:0">Bu hafta hali hech bir sinf ball to'plamadi.</p>`}${L.map((x,i)=>`<div class="hrow${x.c===my?' mine':''}"><span>${i+1}. <b class="nt">${esc(x.c)}</b></span><div><b>${x.av}</b> <span>ball o'rtacha</span> · <span>${x.f} faol</span> · <span>jami ${x.b}</span></div></div>`).join('')}${P?`<p class="note" style="margin:8px 0 0">🏆 <span>O'tgan hafta g'olibi:</span> <b class="nt">${esc(P.c)}</b> (${P.av})</p>`:''}</div>`;
+  el.innerHTML=`<div class="hist sinr"><h3>🏫 <span>Sinflar musobaqasi</span> · <span>Shu hafta</span></h3><p class="note" style="margin:0 0 6px">Sinfdagi faol o'quvchilarning o'rtacha bali bo'yicha. Har bir to'g'ri javobingiz sinfingizga ham ball qo'shadi.</p>${L.length?'':`<p class="note" style="margin:0">Bu hafta hali hech bir sinf ball to'plamadi.</p>`}${L.length?`<ol class="pod">${L.map((x,i)=>`<li class="${x.c===my?'me':''}"><span class="m m${i+1}">${i+1}</span><span class="nm"><span class="nt">${esc(sk(x.c))}</span> <small><span>${x.f} faol</span> · <span>jami ${x.b}</span></small></span><span class="pt"><b>${x.av}</b> <span>ball o'rtacha</span></span></li>`).join('')}</ol>`:''}${P?`<p class="note" style="margin:8px 0 0">🏆 <span>O'tgan hafta g'olibi:</span> <b class="nt">${esc(P.c)}</b> (${P.av})</p>`:''}</div>`;
 }
 
 /* ---------- 1:1 bellashuv ---------- */
@@ -2065,6 +2081,7 @@ Object.assign(EN_EX,{"Kompyuterga o'rnatish": "Install on computer", "iPhone'ga 
 Object.assign(EN_EX,{"🃏 Kartochkalar": "🃏 Flashcards", "Savol": "Question", "Javob": "Answer", "Javobni ko'rish uchun kartochkani bosing": "Tap the card to see the answer", "Javobni ko'rsatish": "Show answer", "✗ Bilmasdim": "✗ Didn't know", "✓ Bilardim": "✓ Knew it", "Sertifikatlar": "Certificates", "Bosing: sertifikat rasm ko'rinishida tayyorlanadi, uni yuklab olishingiz yoki chop etishingiz mumkin.": "Tap one: the certificate is made as an image you can download or print.", "Mavzudagi savollarning kamida 90 foizini o'zlashtirsangiz (mavzuda kamida 10 ta savol bo'lsa), shu mavzu bo'yicha sertifikat olasiz. Butun kursning 80 foizini o'zlashtirsangiz, kurs sertifikati beriladi.": "Master at least 90% of a topic's questions (topics with at least 10 questions) to get a certificate for that topic. Master 80% of the whole course to get a course certificate.", "SERTIFIKAT": "CERTIFICATE", "Ushbu sertifikat egasi": "This is to certify that", "quyidagi kursni muvaffaqiyatli o'zlashtirdi:": "has successfully mastered the course:", "quyidagi mavzuni muvaffaqiyatli o'zlashtirdi:": "has successfully mastered the topic:", "Sana:": "Date:", "Yopish": "Close", "🖨 Chop etish": "🖨 Print", "Yuklab olish": "Download", "🖨 Chop etish / PDF": "🖨 Print / PDF", "Sertifikat": "Certificate", "Sinflar musobaqasi": "Class competition", "Sinfdagi faol o'quvchilarning o'rtacha bali bo'yicha. Har bir to'g'ri javobingiz sinfingizga ham ball qo'shadi.": "Ranked by the average points of active students in each class. Every correct answer also adds points to your class.", "ball o'rtacha": "points on average", "O'tgan hafta g'olibi:": "Last week's winner:", "⚔️ Bellashuv": "⚔️ Duel", "Sinfdoshingizni bellashuvga chaqiring: ikkalangiz yuqorida tanlangan fan bo'yicha bir xil 5 ta savolni 3 daqiqada ishlaysiz. Ko'proq to'g'ri javob bergan (teng bo'lsa, tezroq ishlagan) g'olib 30 ball oladi.": "Challenge a classmate: you both answer the same 5 questions from the subject selected above in 3 minutes. Whoever gets more right (or is faster if tied) wins 30 points.", "Chaqirish": "Challenge", "Raqib": "Opponent", "Sinfdoshni tanlang": "Choose a classmate", "Sinfdoshlar hali topilmadi": "No classmates found yet", "Raqib hali ishlamadi": "Opponent has not played yet", "🏆 Siz yutdingiz": "🏆 You won", "Raqib yutdi": "Opponent won", "Durrang": "Draw", "Siz": "You", "Siz:": "You:", "Raqib:": "Opponent:", "Hali bellashuv yo'q.": "No duels yet.", "Sizni bellashuvga chaqirishdi!": "You have been challenged to a duel!", "Bellashuvda yutdingiz!": "You won the duel!", "Sinfdoshingizni tanlang.": "Choose your classmate.", "Bu fanda savollar yetarli emas.": "Not enough questions in this subject.", "Bellashuv savollari topilmadi.": "The duel questions were not found.", "🎮 Jonli o'yin": "🎮 Live game", "O'qituvchi darsda jonli o'yin boshlasa, ekrandagi 6 xonali kodni shu yerga kiriting.": "When your teacher starts a live game in class, enter the 6-digit code from the screen here.", "Kod": "Code", "O'yin kodi": "Game code", "Qo'shilish": "Join", "🎮 Jonli sinf o'yini": "🎮 Live class game", "Savollar proyektor yoki doskada ko'rsatiladi, o'quvchilar telefondan «🎮 Jonli o'yin» bo'limiga kodni kiritib qo'shiladi. Tez va to'g'ri javob ko'proq ball beradi.": "Questions are shown on the projector or board; students join from their phones by entering the code under «🎮 Live game». Fast, correct answers score more.", "Har bir savolga vaqt": "Time per question", "O'yin yaratish": "Create game", "Saytni oching → «🎮 Jonli o'yin» → kodni kiriting": "Open the site → «🎮 Live game» → enter the code", "o'quvchi qo'shildi": "students joined", "javob berdi": "answered", "Keyingi savol →": "Next question →", "Yakuniy natijalar": "Final results", "O'yin yakunlandi": "Game over", "O'yin yakunlansinmi?": "End the game?", "Qo'shildingiz!": "You're in!", "O'qituvchi o'yinni boshlashini kuting.": "Wait for your teacher to start the game.", "Javob qabul qilindi. Natijani kuting.": "Answer received. Wait for the result.", "Vaqt tugadi.": "Time is up.", "Noto'g'ri": "Wrong", "Javob berilmadi": "No answer", "O'yin tugadi": "Game over", "Chiqish": "Leave", "O'yindan chiqasizmi?": "Leave the game?", "6 xonali kodni kiriting.": "Enter the 6-digit code.", "Bunday o'yin topilmadi. Kodni tekshiring.": "No game with this code. Check the code.", "Bu o'yin tugagan.": "This game has ended.", "Jonli o'yin": "Live game", "📥 Excel yoki CSV'dan savollar yuklash": "📥 Import questions from Excel or CSV", "Namuna faylni yuklab olish": "Download sample file", "Tekshirish": "Check", "Yuklash": "Import", "Maydon bo'sh.": "The field is empty.", "Excel faylini avval CSV ko'rinishida saqlang (Fayl → Saqlash → CSV) yoki jadvaldagi qatorlarni nusxalab maydonga qo'ying.": "Save the Excel file as CSV first (File → Save As → CSV), or copy the rows from the sheet and paste them into the field."});
 EN_RX.unshift(...[["^(\\d+) soniya$", "$1 seconds"], ["^(\\d+) faol$", "$1 active"], ["^jami (\\d+)$", "total $1"], ["^(\\d+) ta savol yuklashga tayyor\\.$", "$1 questions ready to import."], ["^(\\d+) ta savol qo'shildi\\.$", "$1 questions added."]].map(([a,b])=>[new RegExp(a),b]));
 Object.assign(EN_EX,{"Bu hafta hali hech bir sinf ball to'plamadi.":"No class has earned points this week yet.","Yakunlanmagan":"Not finished"});
+Object.assign(EN_EX,{"Bellashuv":"Duel","Prezident maktabi, Namangan": "Presidential School, Namangan", "Xato topsangiz, o'qituvchingizga ayting.": "Found a mistake? Tell your teacher."});
 const MON=['yanvar','fevral','mart','aprel','may','iyun','iyul','avgust','sentabr','oktabr','noyabr','dekabr'],MEN=['January','February','March','April','May','June','July','August','September','October','November','December'];
 const monRx=new RegExp('(\\d+)[- ]('+MON.join('|')+')\\b|\\b('+MON.join('|')+')( \\d{4})','gi');
 function toEn(s){
