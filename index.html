@@ -203,6 +203,22 @@ body.wait #authForm,body:not(.wait) #aWait,body.wait #vBox,body:not(.verify) #vB
 .ms .tw td:first-child{min-width:220px}
 @media(max-width:600px){.kp{grid-template-columns:repeat(2,minmax(0,1fr))}.bx span:nth-child(even){visibility:hidden}.ex-set{grid-template-columns:minmax(0,1fr)}}
 #inst[hidden],#iosTip[hidden]{display:none}
+.instd{border:0;border-radius:22px;padding:22px;width:min(720px,94vw);max-height:90vh;overflow:auto;background:var(--paper);color:var(--ink);box-shadow:0 30px 80px rgba(0,0,0,.35)}
+.instd::backdrop{background:rgba(5,20,15,.55)}
+.instt{display:flex;align-items:center;justify-content:space-between;gap:12px}.instt h2{margin:0}
+.lvx.s{position:static;width:38px;height:38px;font-size:15px;flex:none}
+.ingr{display:grid;gap:14px;margin-top:14px}@media(min-width:640px){.ingr{grid-template-columns:1fr 1fr}}
+.inc{border:1px solid var(--line);border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:8px}
+.inc.cur{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 6%,var(--paper))}
+.inc p{margin:0;font-size:14px;line-height:1.5}
+.inch{display:flex;align-items:center;gap:10px}.inch h3{margin:0;font-size:18px}
+.inci{display:grid;place-items:center;width:44px;height:44px;border-radius:12px;background:var(--accs);color:var(--acc);flex:none}
+.here{margin-left:auto;font-size:12px;font-weight:700;color:var(--acc);background:var(--accs);padding:3px 9px;border-radius:999px}
+.ibtn{align-self:flex-start;margin-top:4px}
+.iurl{font-size:13px;color:var(--mut);margin-top:auto;padding-top:6px}
+.iu{display:flex;gap:8px;align-items:center;margin-top:6px}.iu code{flex:1;min-width:0;overflow-wrap:anywhere;font-size:13px;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 10px;color:var(--ink)}
+.ifx{color:var(--bad)}
+
 .games{display:grid;gap:16px;margin:16px 0}
 .games>.acard{margin:0}
 @media(min-width:760px){.games{grid-template-columns:1fr 1fr;align-items:stretch}}
@@ -410,7 +426,7 @@ body.out .wrap{margin-top:-58px}
   </svg>
   <div class="tin">
     <div class="topbar"><span class="brand nt"><span class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="1.8" fill="currentColor"/><ellipse cx="12" cy="12" rx="9.5" ry="3.6"/><ellipse cx="12" cy="12" rx="9.5" ry="3.6" transform="rotate(60 12 12)"/><ellipse cx="12" cy="12" rx="9.5" ry="3.6" transform="rotate(120 12 12)"/></svg></span><span>STEAM <b>testlar</b></span></span>
-    <div class="tbtns"><button class="mode inst" id="inst" type="button" hidden aria-label="Telefonga o'rnatish" title="Telefonga o'rnatish"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M10.5 18.5h3"/><path d="M12 6.5v6.5M9.3 10.4 12 13l2.7-2.6"/></svg><span>O'rnatish</span></button><button class="mode nt" id="lnBtn" type="button"></button><button class="mode" id="abBtn" type="button" aria-label="Alifboni almashtirish"></button><button class="mode" id="modeBtn" type="button" aria-label="Rejimni almashtirish"></button></div></div>
+    <div class="tbtns"><button class="mode inst" id="inst" type="button" hidden aria-label="Telefon yoki kompyuterga o'rnatish" title="Telefon yoki kompyuterga o'rnatish"><svg viewBox="0 0 26 24" width="20" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="1.5" y="3.5" width="16" height="11" rx="1.8"/><path d="M6 19.5h6M9 14.5v5"/><rect x="16.5" y="8.5" width="8" height="13" rx="1.8" fill="var(--hdr,#14563d)"/><path d="M19.5 18.5h2"/></svg><span>O'rnatish</span></button><button class="mode nt" id="lnBtn" type="button"></button><button class="mode" id="abBtn" type="button" aria-label="Alifboni almashtirish"></button><button class="mode" id="modeBtn" type="button" aria-label="Rejimni almashtirish"></button></div></div>
     <h1>Fanlar bo'yicha test mashqi</h1>
     <p class="sub">IGCSE (Pearson Edexcel va Cambridge), AS va A Level (Cambridge). Xato qilgan savolingiz tez-tez qaytadi, bilganingiz kamroq chiqadi.</p>
     <div class="ubar" id="ubar"><span class="uwho"><span class="uav nt" id="uAv" aria-hidden="true"></span><span><b id="uName"></b><span class="uemw"> · <span id="uEm" class="nt"></span></span> <span id="uBall"></span> <span id="offB" class="offb" hidden title="Internet yo'q. Mashq davom etadi, natijalar ulanganda saqlanadi.">📴 Oflayn</span></span></span><span class="uact"><button class="btn g" id="bkBtn" type="button">Kitoblar</button> <button class="btn g" id="out" type="button">Chiqish</button></span></div>
@@ -521,6 +537,25 @@ body.out .wrap{margin-top:-58px}
 
 </main>
 <footer class="foot" id="foot"><span class="nt">STEAM testlar</span> · <span>Namangan</span> · <span>Xato topsangiz, o'qituvchingizga ayting.</span></footer>
+<dialog id="instD" class="instd" aria-labelledby="instH">
+  <div class="instt"><h2 id="instH">Ilovani o'rnatish</h2><button class="lvx s" type="button" id="instX" aria-label="Yopish">✕</button></div>
+  <p class="note">STEAM testlarni telefon yoki kompyuterga ilova sifatida o'rnating: bosh ekrandan bir bosishda ochiladi va tezroq ishlaydi.</p>
+  <div class="ingr">
+    <section class="inc" id="icPh"><div class="inch"><span class="inci"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M10.5 18.5h3"/></svg></span><h3>Telefonga</h3><span class="here" hidden>Shu qurilma</span></div>
+      <p><b>Android (Chrome):</b> brauzer menyusini (⋮) oching → «Bosh ekranga qo'shish» yoki «Ilovani o'rnatish».</p>
+      <p><b>iPhone (Safari):</b> «Ulashish» tugmasini (□↑) bosing → «Bosh ekranga qo'shish».</p>
+      <button class="btn ibtn" type="button" data-inst hidden>Hozir o'rnatish</button>
+      <div class="iurl" hidden><span>Telefoningizda shu manzilni oching:</span><div class="iu"><code class="nt"></code><button class="btn g s" type="button" data-cp>Nusxalash</button></div></div>
+    </section>
+    <section class="inc" id="icPc"><div class="inch"><span class="inci"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="3.5" width="19" height="13" rx="2"/><path d="M8.5 20.5h7M12 16.5v4"/></svg></span><h3>Kompyuterga</h3><span class="here" hidden>Shu qurilma</span></div>
+      <p><b>Chrome yoki Edge:</b> manzil satrining o'ng tomonidagi o'rnatish belgisini (⊕) bosing yoki menyudan (⋮ yoki …) «Ilovani o'rnatish»ni tanlang.</p>
+      <p><b>Mac (Safari):</b> «Fayl» → «Dock'ga qo'shish».</p>
+      <p class="ifx" hidden>Firefox saytni ilova qilib o'rnata olmaydi: saytni Chrome yoki Edge'da oching.</p>
+      <button class="btn ibtn" type="button" data-inst hidden>Hozir o'rnatish</button>
+      <div class="iurl" hidden><span>Kompyuterda shu manzilni Chrome yoki Edge'da oching:</span><div class="iu"><code class="nt"></code><button class="btn g s" type="button" data-cp>Nusxalash</button></div></div>
+    </section>
+  </div>
+</dialog>
 <div id="live" class="live" hidden role="dialog" aria-modal="true" aria-label="Jonli o'yin"></div>
 <dialog id="certD" class="certd"><img id="certI" alt="Sertifikat"><div class="row"><button class="btn g" type="button" id="certX">Yopish</button><span class="ctl"><button class="btn g" type="button" id="certP">🖨 Chop etish</button><a class="btn" id="certA" download="sertifikat.png" href="#">Yuklab olish</a></span></div></dialog>
 <main class="wrap" id="repBox"><section class="acard wide repc" id="repB"><p class="empty">Yuklanmoqda…</p></section></main>
@@ -2044,11 +2079,26 @@ $('qiGo').addEventListener('click',async()=>{
 let instEv=null;
 const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;$('inst').hidden=false});
-addEventListener('appinstalled',()=>{instEv=null;$('inst').hidden=true});
-$('inst').addEventListener('click',async()=>{
-  if(instEv){instEv.prompt();try{await instEv.userChoice}catch(_){}instEv=null;$('inst').hidden=true}
-  else{$('iosTip').textContent=instTip();$('iosTip').hidden=!$('iosTip').hidden}
+addEventListener('appinstalled',()=>{instEv=null;$('inst').hidden=true;if($('instD').open)$('instD').close()});
+function instOpen(){
+  const D=$('instD'),here=isMob?'icPh':'icPc',other=isMob?'icPc':'icPh',url=location.origin+location.pathname;
+  D.querySelectorAll('.inc').forEach(c=>c.classList.toggle('cur',c.id===here));
+  $(here).querySelector('.here').hidden=false;$(other).querySelector('.here').hidden=true;
+  $(here).querySelector('[data-inst]').hidden=!instEv;$(other).querySelector('[data-inst]').hidden=true;
+  $(here).querySelector('.iurl').hidden=true;const u=$(other).querySelector('.iurl');u.hidden=false;u.querySelector('code').textContent=url;
+  D.querySelector('.ifx').hidden=!(/firefox/i.test(UA)&&!isMob);
+  const ig=D.querySelector('.ingr');if(isMob)ig.prepend($('icPh'));else ig.prepend($('icPc'));
+  D.showModal();
+}
+$('inst').addEventListener('click',instOpen);
+$('instX').addEventListener('click',()=>$('instD').close());
+$('instD').addEventListener('click',async e=>{
+  if(e.target===$('instD')){$('instD').close();return}
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.inst!==undefined&&instEv){instEv.prompt();try{await instEv.userChoice}catch(_){}instEv=null;$('instD').close()}
+  if(b.dataset.cp!==undefined){const t=b.parentNode.querySelector('code').textContent;try{await navigator.clipboard.writeText(t);b.textContent=conv0('Nusxalandi ✓')}catch(_){const r=document.createRange();r.selectNodeContents(b.parentNode.querySelector('code'));getSelection().removeAllRanges();getSelection().addRange(r)}}
 });
+const conv0=t=>{try{return typeof conv==='function'?conv(t):t}catch(e){return t}};
 /* qurilma va brauzerga qarab: o'rnatish yo'riqnomasi */
 const UA=navigator.userAgent,isIOS=/iphone|ipad|ipod/i.test(UA)||(/Macintosh/.test(UA)&&navigator.maxTouchPoints>1),isMob=isIOS||/android|mobile/i.test(UA);
 function instTip(){
@@ -2058,13 +2108,12 @@ function instTip(){
   if(/safari/i.test(UA)&&!/chrome|chromium|edg/i.test(UA))return "Mac'ga o'rnatish: Safari menyusida «Fayl» → «Dock'ga qo'shish»ni tanlang.";
   return "Kompyuterga o'rnatish: manzil satrining o'ng tomonidagi o'rnatish belgisini bosing yoki brauzer menyusidan (⋮ yoki …) «Ilovani o'rnatish»ni tanlang.";
 }
-if(!isMob){const b=$('inst');b.querySelector('svg').outerHTML='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="3.5" width="19" height="13" rx="2"/><path d="M8.5 20.5h7M12 16.5v4"/><path d="M12 6.5v6M9.4 10.2 12 12.8l2.6-2.6"/></svg>';b.title="Kompyuterga o'rnatish";b.setAttribute('aria-label',b.title)}
 if(!standalone())$('inst').hidden=false;
 if('serviceWorker' in navigator&&location.protocol==='https:')addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(e=>console.error('sw',e)));
 
 /* ---------- yangi o'zbek alifbosi (ö, ğ, ş, ç) ---------- */
 let abNew=true;try{abNew=localStorage.getItem('alifbo')!=='joriy'}catch(e){}
-const toNew=s=>s.split(/(\S+@\S+)/).map((p,i)=>i%2?p:p
+const toNew=s=>s.split(/(\S+@\S+|https?:\/\/\S+|Chrom(?:e|ium|ebook))/).map((p,i)=>i%2?p:p
   .replace(/([OoGg])['‘’ʻʼ`]/g,(m,c)=>({O:'Ö',o:'ö',G:'Ğ',g:'ğ'})[c])
   .replace(/S[Hh]/g,'Ş').replace(/sh/g,'ş').replace(/C[Hh]/g,'Ç').replace(/ch/g,'ç')).join('');
 
@@ -2082,6 +2131,7 @@ Object.assign(EN_EX,{"🃏 Kartochkalar": "🃏 Flashcards", "Savol": "Question"
 EN_RX.unshift(...[["^(\\d+) soniya$", "$1 seconds"], ["^(\\d+) faol$", "$1 active"], ["^jami (\\d+)$", "total $1"], ["^(\\d+) ta savol yuklashga tayyor\\.$", "$1 questions ready to import."], ["^(\\d+) ta savol qo'shildi\\.$", "$1 questions added."]].map(([a,b])=>[new RegExp(a),b]));
 Object.assign(EN_EX,{"Bu hafta hali hech bir sinf ball to'plamadi.":"No class has earned points this week yet.","Yakunlanmagan":"Not finished"});
 Object.assign(EN_EX,{"Bellashuv":"Duel","Prezident maktabi, Namangan": "Presidential School, Namangan", "Xato topsangiz, o'qituvchingizga ayting.": "Found a mistake? Tell your teacher."});
+Object.assign(EN_EX,{"Telefon yoki kompyuterga o'rnatish": "Install on phone or computer", "Ilovani o'rnatish": "Install the app", "STEAM testlarni telefon yoki kompyuterga ilova sifatida o'rnating: bosh ekrandan bir bosishda ochiladi va tezroq ishlaydi.": "Install STEAM tests on your phone or computer as an app: it opens with one tap from the home screen and runs faster.", "Telefonga": "On a phone", "Kompyuterga": "On a computer", "Shu qurilma": "This device", "Android (Chrome):": "Android (Chrome):", "brauzer menyusini (⋮) oching → «Bosh ekranga qo'shish» yoki «Ilovani o'rnatish».": "open the browser menu (⋮) → «Add to Home screen» or «Install app».", "iPhone (Safari):": "iPhone (Safari):", "«Ulashish» tugmasini (□↑) bosing → «Bosh ekranga qo'shish».": "tap «Share» (□↑) → «Add to Home Screen».", "Hozir o'rnatish": "Install now", "Telefoningizda shu manzilni oching:": "Open this address on your phone:", "Nusxalash": "Copy", "Nusxalandi ✓": "Copied ✓", "Chrome yoki Edge:": "Chrome or Edge:", "manzil satrining o'ng tomonidagi o'rnatish belgisini (⊕) bosing yoki menyudan (⋮ yoki …) «Ilovani o'rnatish»ni tanlang.": "click the install icon (⊕) at the right of the address bar, or choose «Install app» from the menu (⋮ or …).", "Mac (Safari):": "Mac (Safari):", "«Fayl» → «Dock'ga qo'shish».": "«File» → «Add to Dock».", "Firefox saytni ilova qilib o'rnata olmaydi: saytni Chrome yoki Edge'da oching.": "Firefox cannot install sites as apps: open the site in Chrome or Edge.", "Kompyuterda shu manzilni Chrome yoki Edge'da oching:": "Open this address on a computer in Chrome or Edge:"});
 const MON=['yanvar','fevral','mart','aprel','may','iyun','iyul','avgust','sentabr','oktabr','noyabr','dekabr'],MEN=['January','February','March','April','May','June','July','August','September','October','November','December'];
 const monRx=new RegExp('(\\d+)[- ]('+MON.join('|')+')\\b|\\b('+MON.join('|')+')( \\d{4})','gi');
 function toEn(s){
