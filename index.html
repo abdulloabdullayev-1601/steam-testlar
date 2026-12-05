@@ -1644,9 +1644,19 @@ addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;$('inst')
 addEventListener('appinstalled',()=>{instEv=null;$('inst').hidden=true});
 $('inst').addEventListener('click',async()=>{
   if(instEv){instEv.prompt();try{await instEv.userChoice}catch(_){}instEv=null;$('inst').hidden=true}
-  else $('iosTip').hidden=!$('iosTip').hidden;
+  else{$('iosTip').textContent=instTip();$('iosTip').hidden=!$('iosTip').hidden}
 });
-if(!standalone()&&/iphone|ipad|ipod/i.test(navigator.userAgent)&&!/crios|fxios/i.test(navigator.userAgent))$('inst').hidden=false;
+/* qurilma va brauzerga qarab: o'rnatish yo'riqnomasi */
+const UA=navigator.userAgent,isIOS=/iphone|ipad|ipod/i.test(UA)||(/Macintosh/.test(UA)&&navigator.maxTouchPoints>1),isMob=isIOS||/android|mobile/i.test(UA);
+function instTip(){
+  if(isIOS)return /crios|fxios|edgios/i.test(UA)?"iPhone'ga o'rnatish uchun saytni Safari'da oching, «Ulashish» tugmasini bosing, keyin «Bosh ekranga qo'shish»ni tanlang.":"iPhone'ga o'rnatish: Safari'da «Ulashish» tugmasini bosing, keyin «Bosh ekranga qo'shish»ni tanlang.";
+  if(/android/i.test(UA))return "Telefonga o'rnatish: brauzer menyusini (⋮) oching va «Bosh ekranga qo'shish» yoki «Ilovani o'rnatish»ni tanlang.";
+  if(/firefox/i.test(UA))return "Firefox saytni ilova qilib o'rnata olmaydi. Saytni Google Chrome yoki Microsoft Edge'da oching va «O'rnatish» tugmasini bosing.";
+  if(/safari/i.test(UA)&&!/chrome|chromium|edg/i.test(UA))return "Mac'ga o'rnatish: Safari menyusida «Fayl» → «Dock'ga qo'shish»ni tanlang.";
+  return "Kompyuterga o'rnatish: manzil satrining o'ng tomonidagi o'rnatish belgisini bosing yoki brauzer menyusidan (⋮ yoki …) «Ilovani o'rnatish»ni tanlang.";
+}
+if(!isMob){const b=$('inst');b.querySelector('svg').outerHTML='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="3.5" width="19" height="13" rx="2"/><path d="M8.5 20.5h7M12 16.5v4"/><path d="M12 6.5v6M9.4 10.2 12 12.8l2.6-2.6"/></svg>';b.title="Kompyuterga o'rnatish";b.setAttribute('aria-label',b.title)}
+if(!standalone())$('inst').hidden=false;
 if('serviceWorker' in navigator&&location.protocol==='https:')addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(e=>console.error('sw',e)));
 
 /* ---------- yangi o'zbek alifbosi (ö, ğ, ş, ç) ---------- */
@@ -1664,6 +1674,7 @@ Object.assign(EN_EX,{"🔁 Takrorlash": "🔁 Review", "Takrorlash": "Review", "
 EN_RX.unshift(...[["^🔁 Takrorlash · (\\d+)$", "🔁 Review · $1"], ["^Bugun (\\d+) ta savolni takrorlash vaqti keldi\\.$", "$1 questions are due for review today."], ["^(\\d+) ta savol ishlang$", "Work $1 questions"], ["^(\\d+) ta o'zlashtirilgan$", "$1 mastered"], ["^(\\d+) ta savolni o'zlashtiring$", "Master $1 questions"], ["^(\\d+) kun ketma-ket mashq qiling$", "Practise $1 days in a row"], ["^Oxirgi marta noto'g'ri javob bergan savollaringiz: (\\d+) ta\\. To'g'ri topsangiz, ro'yxatdan chiqadi\\.$", "Questions you last answered wrongly: $1. They leave the list once you get them right."], ["^Topshirildi: (\\d+) / (\\d+)$", "Submitted: $1 / $2"], ["^Vazifa faqat bir marta topshiriladi\\. Vaqt: (\\d+) daqiqa\\. Boshlaysizmi\\?$", "This assignment can be submitted only once. Time: $1 minutes. Start?"], ["^Vazifa berildi: (.+)$", "Assignment set: $1"], ["^Vazifalarni yuklab bo'lmadi\\. ", "Could not load assignments. "], ["^So'nggi 7 kunda jami (\\d+) ball$", "$1 points in total over the last 7 days"]].map(([a,b])=>[new RegExp(a),b]));
 EN_PH.push(...[["Kunlik musobaqa:", "Daily challenge:"]]);
 Object.assign(EN_EX,{"O'rnatish":"Install"});
+Object.assign(EN_EX,{"Kompyuterga o'rnatish": "Install on computer", "iPhone'ga o'rnatish uchun saytni Safari'da oching, «Ulashish» tugmasini bosing, keyin «Bosh ekranga qo'shish»ni tanlang.": "To install on iPhone, open the site in Safari, tap «Share», then choose «Add to Home Screen».", "Telefonga o'rnatish: brauzer menyusini (⋮) oching va «Bosh ekranga qo'shish» yoki «Ilovani o'rnatish»ni tanlang.": "To install on your phone: open the browser menu (⋮) and choose «Add to Home screen» or «Install app».", "Firefox saytni ilova qilib o'rnata olmaydi. Saytni Google Chrome yoki Microsoft Edge'da oching va «O'rnatish» tugmasini bosing.": "Firefox cannot install sites as apps. Open the site in Google Chrome or Microsoft Edge and press «Install».", "Mac'ga o'rnatish: Safari menyusida «Fayl» → «Dock'ga qo'shish»ni tanlang.": "To install on a Mac: in Safari choose «File» → «Add to Dock».", "Kompyuterga o'rnatish: manzil satrining o'ng tomonidagi o'rnatish belgisini bosing yoki brauzer menyusidan (⋮ yoki …) «Ilovani o'rnatish»ni tanlang.": "To install on your computer: click the install icon at the right of the address bar, or choose «Install app» from the browser menu (⋮ or …)."});
 const MON=['yanvar','fevral','mart','aprel','may','iyun','iyul','avgust','sentabr','oktabr','noyabr','dekabr'],MEN=['January','February','March','April','May','June','July','August','September','October','November','December'];
 const monRx=new RegExp('(\\d+)[- ]('+MON.join('|')+')\\b|\\b('+MON.join('|')+')( \\d{4})','gi');
 function toEn(s){
