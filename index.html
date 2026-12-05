@@ -441,7 +441,7 @@ body.out .wrap{margin-top:-58px}
     <form id="authForm">
       <div class="seg" id="aTabs" role="group" aria-label="Kirish turi"><button type="button" data-a="in" aria-pressed="true">Kirish</button><button type="button" data-a="up" aria-pressed="false">Ro'yxatdan o'tish</button></div>
       <p class="note">Ro'yxatdan haqiqiy Gmail manzilingiz bilan bir marta o'tasiz, keyin har safar shu email bilan kirasiz. Ro'yxatdan o'tgach Gmail'ingizga tasdiqlash xati keladi. Natijalaringiz hisobingizda saqlanadi va o'qituvchingizga ko'rinadi.</p>
-      <div id="nameRow" hidden><label for="aName">Ism va familiya</label><input id="aName" autocomplete="name"><div class="mkRow" hidden><label for="aMk">Maktab</label><select id="aMk"></select></div><label for="aSinf">Sinf</label><select id="aSinf"></select></div>
+      <div id="nameRow" hidden><label for="aName">Ism va familiya</label><input id="aName" autocomplete="name"></div>
       <label for="aEm">Email</label><input id="aEm" type="text" inputmode="email" autocapitalize="none" spellcheck="false" autocomplete="username" placeholder="ism@gmail.com" required>
       <label for="aPw">Parol</label><input id="aPw" type="password" autocomplete="current-password" minlength="6" required>
       <div class="row"><button class="btn" id="aGo" type="submit">Kirish</button><button class="lnk" id="forgot" type="button">Parolni unutdingizmi?</button></div>
@@ -1502,7 +1502,7 @@ const ERR={'auth/email-already-in-use':"Bu email bilan allaqachon ro'yxatdan o't
 const errMsg=e=>ERR[e&&e.code]||('Xatolik: '+((e&&e.message)||e));
 function authUI(){
   $('aTabs').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.a===amode));
-  $('nameRow').hidden=amode!=='up';$('aName').required=amode==='up';$('aSinf').required=amode==='up';
+  $('nameRow').hidden=amode!=='up';$('aName').required=amode==='up';
   $('aGo').textContent=amode==='up'?"Ro'yxatdan o'tish":'Kirish';
   $('aPw').autocomplete=amode==='up'?'new-password':'current-password';
   $('forgot').hidden=amode==='up';
@@ -1515,8 +1515,6 @@ $('authForm').addEventListener('submit',async e=>{
     if(amode==='up'){
       newName=$('aName').value.trim();
       if(!newName){$('aErr').textContent="Ism va familiyangizni yozing.";$('aGo').disabled=false;return}
-      newSinf=$('aSinf').value;newMk=$('aMk').value||'pm';
-      if(!newSinf){$('aErr').textContent="Sinfingizni tanlang.";$('aGo').disabled=false;return}
       if(!okDom(em)){$('aErr').textContent=DOMERR;$('aGo').disabled=false;return}
       const c=await auth.createUserWithEmailAndPassword(em,pw);
       try{await c.user.updateProfile({displayName:newName})}catch(_){}
@@ -1592,8 +1590,6 @@ function pickSinf(){
     $('pGo').onclick=()=>{const v=$('pSinf').value;if(!v){$('pErr').textContent='Sinfingizni tanlang.';return}document.body.className='out wait';res({s:v,m:$('pMk').value||'pm'})};
   });
 }
-$('aMk').innerHTML=mkOpts();$('aSinf').innerHTML=sinfOpts('Sinfni tanlang');
-$('aMk').addEventListener('change',()=>{$('aSinf').innerHTML=sinfOpts('Sinfni tanlang',$('aMk').value)});
 document.querySelectorAll('.mkRow').forEach(r=>r.hidden=!multi());
 /* o'qituvchi filtri: qiymat "maktab|sinf", "maktab|*" yoki "*" */
 $('tSinf').innerHTML=multi()?'<option value="">Sinfni tanlang</option>'+MAKTAB.map(m=>`<optgroup label="${esc(m.nom)}"><option value="${esc(m.id)}|*">Butun maktab</option>${m.sinflar.map(s=>`<option value="${esc(m.id+'|'+s)}">${esc(s)}</option>`).join('')}</optgroup>`).join('')+'<option value="*">Barcha maktablar (ko\'p o\'qish sarflaydi)</option>'
