@@ -2,6 +2,7 @@
 <html lang="uz">
 <head>
 <meta charset="utf-8">
+<meta name="author" content="Abdullo Abdullayev">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Fanlar bo'yicha test mashqi</title>
 <link rel="manifest" href="manifest.webmanifest">
@@ -228,7 +229,7 @@ body.wait #authForm,body:not(.wait) #aWait,body.wait #vBox,body:not(.verify) #vB
 #lvJ input{font:700 20px/1 Inter,sans-serif;letter-spacing:.2em;text-align:center;max-width:180px}
 .sinr .pod{margin-top:8px}.sinr .pt span{font-weight:400;color:var(--mut);font-size:13px}
 .foot{max-width:980px;margin:0 auto;padding:6px max(4vw,16px) 40px;text-align:center;color:var(--mut);font-size:13px;line-height:1.6}
-body.out .foot,body.t .foot,body.rep .foot{display:none}
+.fcr{display:inline-flex;align-items:center;gap:8px;padding:6px 14px;border-radius:999px;background:var(--paper);border:1px solid var(--line);color:var(--ink);font-size:14px;margin-bottom:8px;box-shadow:0 4px 14px rgba(10,40,40,.06)}.fcl{color:var(--mut)}.fcl::after{content:":"}
 @media print{.foot,.games{display:none!important}}
 
 .fc{border:2px dashed color-mix(in srgb,var(--acc) 45%,var(--line));border-radius:20px;padding:18px 20px;cursor:pointer;background:var(--paper);transition:border-color .2s}
@@ -536,7 +537,6 @@ body.out .wrap{margin-top:-58px}
   </details>
 
 </main>
-<footer class="foot" id="foot"><span class="nt">STEAM testlar</span> · <span>Namangan</span> · <span>Xato topsangiz, o'qituvchingizga ayting.</span></footer>
 <dialog id="instD" class="instd" aria-labelledby="instH">
   <div class="instt"><h2 id="instH">Ilovani o'rnatish</h2><button class="lvx s" type="button" id="instX" aria-label="Yopish">✕</button></div>
   <p class="note">STEAM testlarni telefon yoki kompyuterga ilova sifatida o'rnating: bosh ekrandan bir bosishda ochiladi va tezroq ishlaydi.</p>
@@ -644,6 +644,10 @@ body.out .wrap{margin-top:-58px}
     <div id="qList"></div>
   </section>
 </main>
+<footer class="foot" id="foot">
+  <div class="fcr"><span class="fcl">Sayt yaratuvchisi</span><b class="nt">Abdullo Abdullayev</b></div>
+  <div><span class="nt">STEAM testlar</span> · <span>Namangan</span> · <span>Xato topsangiz, o'qituvchingizga ayting.</span></div>
+</footer>
 <dialog id="bk" aria-labelledby="bkT">
   <div class="bkh">
     <button class="btn g" id="bkBack" type="button" hidden>← Ro'yxat</button>
@@ -2132,6 +2136,7 @@ EN_RX.unshift(...[["^(\\d+) soniya$", "$1 seconds"], ["^(\\d+) faol$", "$1 activ
 Object.assign(EN_EX,{"Bu hafta hali hech bir sinf ball to'plamadi.":"No class has earned points this week yet.","Yakunlanmagan":"Not finished"});
 Object.assign(EN_EX,{"Bellashuv":"Duel","Prezident maktabi, Namangan": "Presidential School, Namangan", "Xato topsangiz, o'qituvchingizga ayting.": "Found a mistake? Tell your teacher."});
 Object.assign(EN_EX,{"Telefon yoki kompyuterga o'rnatish": "Install on phone or computer", "Ilovani o'rnatish": "Install the app", "STEAM testlarni telefon yoki kompyuterga ilova sifatida o'rnating: bosh ekrandan bir bosishda ochiladi va tezroq ishlaydi.": "Install STEAM tests on your phone or computer as an app: it opens with one tap from the home screen and runs faster.", "Telefonga": "On a phone", "Kompyuterga": "On a computer", "Shu qurilma": "This device", "Android (Chrome):": "Android (Chrome):", "brauzer menyusini (⋮) oching → «Bosh ekranga qo'shish» yoki «Ilovani o'rnatish».": "open the browser menu (⋮) → «Add to Home screen» or «Install app».", "iPhone (Safari):": "iPhone (Safari):", "«Ulashish» tugmasini (□↑) bosing → «Bosh ekranga qo'shish».": "tap «Share» (□↑) → «Add to Home Screen».", "Hozir o'rnatish": "Install now", "Telefoningizda shu manzilni oching:": "Open this address on your phone:", "Nusxalash": "Copy", "Nusxalandi ✓": "Copied ✓", "Chrome yoki Edge:": "Chrome or Edge:", "manzil satrining o'ng tomonidagi o'rnatish belgisini (⊕) bosing yoki menyudan (⋮ yoki …) «Ilovani o'rnatish»ni tanlang.": "click the install icon (⊕) at the right of the address bar, or choose «Install app» from the menu (⋮ or …).", "Mac (Safari):": "Mac (Safari):", "«Fayl» → «Dock'ga qo'shish».": "«File» → «Add to Dock».", "Firefox saytni ilova qilib o'rnata olmaydi: saytni Chrome yoki Edge'da oching.": "Firefox cannot install sites as apps: open the site in Chrome or Edge.", "Kompyuterda shu manzilni Chrome yoki Edge'da oching:": "Open this address on a computer in Chrome or Edge:"});
+Object.assign(EN_EX,{"Sayt yaratuvchisi":"Created by"});
 const MON=['yanvar','fevral','mart','aprel','may','iyun','iyul','avgust','sentabr','oktabr','noyabr','dekabr'],MEN=['January','February','March','April','May','June','July','August','September','October','November','December'];
 const monRx=new RegExp('(\\d+)[- ]('+MON.join('|')+')\\b|\\b('+MON.join('|')+')( \\d{4})','gi');
 function toEn(s){
